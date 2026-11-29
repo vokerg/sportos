@@ -1,5 +1,5 @@
 import { GarminActivitiesRepository, lockActivityReconciliation } from './garmin-activities.repository.js';
-import { sql, type Kysely, type Updateable } from 'kysely';
+import { sql, type Kysely, type UpdateObject } from 'kysely';
 import type {
   Activity,
   ActivitiesTable,
@@ -7,7 +7,6 @@ import type {
   Json,
   ProviderConnection,
   ProviderCredential,
-  ProviderConnectionsTable,
   ProviderSyncJob,
 } from '../schema.js';
 
@@ -295,7 +294,7 @@ export class ProvidersRepository {
     await this.db.transaction().execute(async (tx) => {
       const job = await tx.updateTable('provider_sync_jobs').set({ status: 'succeeded', phase: 'completed', progress_percent: 100, lease_owner: null, lease_expires_at: null, heartbeat_at: new Date(), result_json: result, error_code: null, error_message: null, completed_at: new Date(), updated_at: new Date() }).where('id', '=', jobId).where('status', '=', 'running').where('lease_owner', '=', safeWorker(workerId)).returning(['connection_id', 'mode', 'cursor_json']).executeTakeFirst();
       if (!job) throw new ProviderSyncStateError('LOST_LEASE', 'The worker cannot complete after losing its lease.');
-      const update: Updateable<ProviderConnectionsTable> = { last_sync_at: new Date(), last_attempt_at: new Date(), last_error_code: null, last_error_message: null, updated_at: new Date() };
+      const update: UpdateObject<Database, 'provider_connections'> = { last_sync_at: new Date(), last_attempt_at: new Date(), last_error_code: null, last_error_message: null, updated_at: new Date() };
       if (highWatermark && job.mode !== 'webhook_refresh' && jsonObject(job.cursor_json).targeted !== true) {
         const watermark = highWatermark.toISOString();
         update.cursor_json = sql<Json>`case when coalesce(cursor_json->>'highWatermark', '') < ${watermark}

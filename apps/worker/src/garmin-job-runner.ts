@@ -122,12 +122,12 @@ export class GarminJobRunner{
  private finish(job:Claim,status:'succeeded'|'failed'|'cancelled'|'queued',code:string|null,rate=false){return withAccountContext(this.data,job.owner_id,db=>db.transaction().execute(async tx=>{
   const current=await assertGarminLease(tx,job.id,this.workerId,true);
   if(current.cancellation_requested_at)status='cancelled';
-  const checkpoint=status==='succeeded'&&(current.operation==='day'||current.operation==='sync');
-  const date=current.operation==='sync'?current.sync_next_date:current.calendar_date;
-  if(checkpoint&&current.operation==='sync')await new GarminJobsRepository(tx).advanceCursor(current.connection_id,date!);
-  const more=checkpoint&&current.operation==='sync'&&date!<current.sync_to!;
+  const date=current.sync_next_date;
+  const checkpoint=status==='succeeded'&&current.operation==='sync'&&date!==null;
+  if(checkpoint)await new GarminJobsRepository(tx).advanceCursor(current.connection_id,date);
+  const more=checkpoint&&date<current.sync_to!;
   if(more)status='queued';
-  const nextDate=checkpoint&&current.operation==='sync'?new Date(Date.parse(date!+'T00:00:00Z')+86400000).toISOString().slice(0,10):null;
+  const nextDate=checkpoint?new Date(Date.parse(date+'T00:00:00Z')+86400000).toISOString().slice(0,10):null;
   await tx.updateTable('garmin_jobs').set({...(nextDate?{sync_next_date:nextDate}:{}),status,phase:status==='queued'?(rate?'rate_limited':'queued'):status,error_code:code,lease_owner:null,lease_expires_at:null,attempt_count:more?0:rate||code==='GARMIN_WORKER_INTERRUPTED'?Math.max(current.attempt_count-1,0):current.attempt_count,next_attempt_at:more?new Date():rate?sql<Date>`now()+interval '15 minutes'`:status==='queued'?sql<Date>`now()+interval '5 seconds'`:new Date(),completed_at:status==='queued'?null:new Date(),updated_at:new Date()}).where('id','=',job.id).execute();
  }))}
 }
