@@ -196,7 +196,7 @@ export class ProvidersRepository {
         connection_id: input.connectionId, import_batch_id: null, mode: input.mode, status: 'queued', phase: 'queued', progress_percent: 0,
         attempt_count: 0, max_attempts: clampInteger(input.maxAttempts ?? 5, 1, 20), lease_owner: null, lease_expires_at: null,
         heartbeat_at: null, cancellation_requested_at: null, next_attempt_at: new Date(), requested_after: input.requestedAfter ?? overlapAfter,
-        requested_before: input.requestedBefore ?? new Date(), cursor_json: { page: 1, ...(targeted ? { targeted: true } : {}) }, error_code: null, error_message: null,
+        requested_before: input.requestedBefore ?? new Date(), cursor_json: { page: 1, advanceConnectionWatermark: !targeted }, error_code: null, error_message: null,
         result_json: {}, started_at: null, completed_at: null,
       }).returningAll().executeTakeFirstOrThrow();
       return mapJob(row);
@@ -292,10 +292,12 @@ export class ProvidersRepository {
 
   async markSucceeded(jobId: string, workerId: string, result: Json, highWatermark: Date | null): Promise<void> {
     await this.db.transaction().execute(async (tx) => {
-      const job = await tx.updateTable('provider_sync_jobs').set({ status: 'succeeded', phase: 'completed', progress_percent: 100, lease_owner: null, lease_expires_at: null, heartbeat_at: new Date(), result_json: result, error_code: null, error_message: null, completed_at: new Date(), updated_at: new Date() }).where('id', '=', jobId).where('status', '=', 'running').where('lease_owner', '=', safeWorker(workerId)).returning(['connection_id', 'mode', 'cursor_json']).executeTakeFirst();
+      const job = await tx.updateTable('provider_sync_jobs').set({ status: 'succeeded', phase: 'completed', progress_percent: 100, lease_owner: null, lease_expires_at: null, heartbeat_at: new Date(), result_json: result, error_code: null, error_message: null, completed_at: new Date(), updated_at: new Date() }).where('id', '=', jobId).where('status', '=', 'running').where('lease_owner', '=', safeWorker(workerId)).returning(['connection_id', 'cursor_json']).executeTakeFirst();
       if (!job) throw new ProviderSyncStateError('LOST_LEASE', 'The worker cannot complete after losing its lease.');
       const update: UpdateObject<Database, 'provider_connections'> = { last_sync_at: new Date(), last_attempt_at: new Date(), last_error_code: null, last_error_message: null, updated_at: new Date() };
-      if (highWatermark && job.mode !== 'webhook_refresh' && jsonObject(job.cursor_json).targeted !== true) {
+      // Older queued jobs cannot distinguish an explicit range from defaults.
+      // Their import can finish, and the next general run safely replays it.
+      if (highWatermark && jsonObject(job.cursor_json).advanceConnectionWatermark === true) {
         const watermark = highWatermark.toISOString();
         update.cursor_json = sql<Json>`case when coalesce(cursor_json->>'highWatermark', '') < ${watermark}
           then cursor_json || ${JSON.stringify({ highWatermark: watermark })}::jsonb else cursor_json end`;

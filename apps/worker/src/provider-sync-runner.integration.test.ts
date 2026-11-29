@@ -256,6 +256,17 @@ databaseDescribe('ProviderSyncRunner database integration', () => {
       expect(await watermark()).toEqual({ highWatermark: providerOnly.startDate.toISOString() });
     }
     expect((await scoped(db => db.selectFrom('provider_activity_links').select('provider_activity_id').where('provider_activity_id', '=', '1003').execute()))).toHaveLength(1);
+
+    const legacy = await enqueue({ mode: 'incremental', requestedBefore: new Date('2026-08-06T00:00:00Z') });
+    await scoped(db => db.updateTable('provider_sync_jobs').set({ cursor_json: { page: 1 } }).where('id', '=', legacy.id).execute());
+    expect(await runner.processNext()).toBe(true);
+    expect((await readEvidence(dataDb, legacy.id, cipher)).job.status).toBe('succeeded');
+    expect(await watermark()).toEqual({ highWatermark: providerOnly.startDate.toISOString() });
+
+    const general = await enqueue({ mode: 'incremental' });
+    expect(await runner.processNext()).toBe(true);
+    expect((await readEvidence(dataDb, general.id, cipher)).job.status).toBe('succeeded');
+    expect(await watermark()).toEqual({ highWatermark: newer.startDate.toISOString() });
   });
 });
 
