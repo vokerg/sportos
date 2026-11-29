@@ -92,4 +92,13 @@ export class GarminDayResourcesRepository {
     return this.db.selectFrom('garmin_day_resources').select('payload_json').where('calendar_date','=',date)
       .where('category','=',category).where('source_hash','=',hash).executeTakeFirst();
   }
+  async retainedCategories(date: string, references: ReadonlyMap<GarminDayCategory, string>) {
+    for (const [category, hash] of references) validate(date, category, hash);
+    if (!references.size) return new Set<GarminDayCategory>();
+    const rows = await this.db.selectFrom('garmin_day_resources').select('category').where('calendar_date','=',date)
+      .where(eb => eb.or([...references].map(([category, hash]) => eb.and([
+        eb('category', '=', category), eb('source_hash', '=', hash),
+      ])))).execute();
+    return new Set(rows.map(row => row.category));
+  }
 }

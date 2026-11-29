@@ -203,7 +203,7 @@ The API and worker share the same external key ring through deployment secrets. 
 
 The dispatcher sees only queue lifecycle columns. The worker-data executor establishes the claimed owner, decrypts credentials, serializes refresh rotation through the database connection row, fetches bounded activity pages, and stops on an empty page. Rate-limit responses move the job back to queued with a durable retry time and do not consume the retry budget.
 
-A six-hour overlap around the connection high-watermark permits delayed or updated activities to converge. Page, counts, and high-watermark are persisted after each committed page so stale recovery or retry resumes safely.
+Incremental sync starts 72 hours before the connection high-watermark to replay recent activity start times. A targeted range leaves the general watermark in place. Page, counts, and the job high-watermark are persisted after each committed page so stale recovery or retry resumes safely.
 
 ### Raw provider provenance and cross-source identity
 

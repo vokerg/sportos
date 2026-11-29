@@ -69,7 +69,7 @@ export class GarminDayService {
     return { category, payload: publicGarminPayload(resource.payload_json) };
   }
 
-  async fetch(account: AuthenticatedAccount, date: string, refresh: boolean, signal?: AbortSignal) {
+  async fetch(account: AuthenticatedAccount, date: string, refresh: boolean, signal?: AbortSignal, replayRecentDay = false) {
     const key = `${account.id}:${date}`;
     if (this.active.has(key)) throw new ConflictException({ code: 'GARMIN_FETCH_IN_PROGRESS', message: 'Garmin day fetch is already running.' });
     // The workstation token store is shared; serialize day workflows across dates.
@@ -83,11 +83,20 @@ export class GarminDayService {
     try {
       const rows = await this.rows(account.id, date);
       const retention = new GarminLocalIngestService(this.primary, this.detail, this.storage);
+      const now = new Date();
+      // Activity cache checks can also reconcile and project retained bundles.
+      // Keep them for full refreshes, where other cache checks are redundant.
+      const checked = rows.filter(row => (!refresh || row.category === 'activities') &&
+        !retryable(row.state) && garminDayCheckedAfterEnd(date, row, now, this.timeZone));
+      const references = new Map<GarminDayCategory, string>();
+      for (const row of checked) if (row.source_hash) references.set(row.category, row.source_hash);
+      const retained = references.size
+        ? await this.detail.withAccount(account.id, db => new GarminDayResourcesRepository(db).retainedCategories(date, references))
+        : new Set<GarminDayCategory>();
       const requested: GarminDayCategory[] = [];
       for (const category of GARMIN_DAY_CATEGORIES) {
-        const row = rows.find(item => item.category === category);
-        let complete = Boolean(row && !retryable(row.state) && garminDayCheckedAfterEnd(date, row,new Date(),this.timeZone));
-        if (complete && row?.source_hash) complete = Boolean(await this.detail.withAccount(account.id, db => new GarminDayResourcesRepository(db).read(date, category, row.source_hash!)));
+        const row = checked.find(item => item.category === category);
+        let complete = Boolean(row && (!row.source_hash || retained.has(category)));
         if (complete && category === 'activities' && row?.projection_json && typeof row.projection_json === 'object' && !Array.isArray(row.projection_json) && Array.isArray(row.projection_json.identities)) {
           for (const key of autoRichIdentityKeys(row.projection_json, row.attempt_json)) {
             if (typeof key !== 'string') { complete = false; break; }
@@ -97,11 +106,11 @@ export class GarminDayService {
         }
         // A prior successful discovery may predate a later Strava arrival.
         // Recheck compact discovery explicitly, reusing existing rich resources.
-        if (complete && category === 'activities') {
+        if (complete && category === 'activities' && !refresh && !replayRecentDay) {
           const ids = activityIdentityKeys(row?.projection_json ?? null);
           if (await this.primary.withAccount(account.id, db => new GarminDayRepository(db).hasUncoveredStravaActivities(date, ids))) complete = false;
         }
-        if (refresh || !complete) requested.push(category);
+        if (refresh || !complete || (replayRecentDay && (category === 'summary' || category === 'activities'))) requested.push(category);
       }
       if (!requested.length) return this.read(account.id, date, 'cached');
       if (!this.enrichment.localEnabled(account.id)) throw new ServiceUnavailableException({ code: 'GARMIN_LOCAL_FETCH_DISABLED', message: 'Garmin downloads require the enabled local desktop helper. Retained evidence can still be viewed.' });

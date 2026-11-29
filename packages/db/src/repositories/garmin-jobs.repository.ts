@@ -22,8 +22,14 @@ export class GarminJobsRepository{
   const active=await tx.selectFrom('garmin_jobs').selectAll().where('connection_id','=',connection.id).where('status','in',['queued','running']).executeTakeFirst();
   if(active){if(active.operation===target.operation&&(target.operation==='sync'||(target.operation==='day'?String(active.calendar_date)===target.date:active.activity_id===target.activityId)&&active.refresh===target.refresh))return publicJob(active);throw new GarminQueueError('BUSY')}
   if(!(await new GarminJobsRepository(tx,this.executionEnabled).capability()).enabled)throw new GarminQueueError('WORKER_UNAVAILABLE');
-  const today=(await sql<{today:string}>`select (now() AT TIME ZONE ${connection.time_zone})::date::text as today`.execute(tx)).rows[0]!.today;
-  const from=connection.sync_cursor_date<today?connection.sync_cursor_date:today;
+  // Revisit the current and two preceding local dates even after an empty
+  // provider response. An older checkpoint still starts the backlog.
+  const window=(await sql<{today:string;replay_from:string}>`
+   select today::text, (today - 2)::text as replay_from
+   from (select (now() AT TIME ZONE ${connection.time_zone})::date as today) calendar
+  `.execute(tx)).rows[0]!;
+  const {today}=window;
+  const from=connection.sync_cursor_date<window.replay_from?connection.sync_cursor_date:window.replay_from;
   return publicJob(await tx.insertInto('garmin_jobs').values({connection_id:connection.id,operation:target.operation,calendar_date:target.operation==='day'?target.date:null,activity_id:target.operation==='activity'?target.activityId:null,refresh:target.operation==='sync'?true:target.refresh,sync_from:target.operation==='sync'?from:null,sync_to:target.operation==='sync'?today:null,sync_next_date:target.operation==='sync'?from:null,lease_owner:null,lease_expires_at:null,cancellation_requested_at:null,error_code:null,completed_at:null}).returningAll().executeTakeFirstOrThrow());
  })}
  async get(id:string){const r=await this.db.selectFrom('garmin_jobs').selectAll().where('id','=',id).executeTakeFirst();return r?publicJob(r):null}
@@ -39,7 +45,7 @@ export class GarminJobsRepository{
   await tx.updateTable('garmin_connections').set({status:'ready',time_zone:timeZone,revision:sql<number>`revision+1`,updated_at:new Date()}).where('id','=',c.id).execute();
   return c.id;
  })}
- async credential(connectionId:string){return this.db.selectFrom('garmin_connections as c').innerJoin('garmin_credentials as s',j=>j.onRef('c.id','=','s.connection_id').onRef('c.owner_id','=','s.owner_id')).select(['c.revision','c.status','c.time_zone','s.envelope_json']).where('c.id','=',connectionId).executeTakeFirst()}
+ async credential(connectionId:string){return this.db.selectFrom('garmin_connections as c').innerJoin('garmin_credentials as s',j=>j.onRef('c.id','=','s.connection_id').onRef('c.owner_id','=','s.owner_id')).select(['c.revision','c.status','c.time_zone','c.sync_cursor_date','s.envelope_json']).where('c.id','=',connectionId).executeTakeFirst()}
  async rotate(connectionId:string,revision:number,envelope:Json){return inRepositoryTransaction(this.db,async tx=>{
   const updated=await tx.updateTable('garmin_connections').set({revision:sql<number>`revision+1`,updated_at:new Date()}).where('id','=',connectionId).where('revision','=',revision).where('status','=','ready').returning('revision').executeTakeFirst();
   if(!updated)throw new GarminQueueError('LEASE_LOST');

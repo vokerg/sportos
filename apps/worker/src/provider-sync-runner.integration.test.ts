@@ -218,6 +218,45 @@ databaseDescribe('ProviderSyncRunner database integration', () => {
     expect(evidence.sourceCount).toBe(2);
     await expect(dispatch.claimProviderSync('provider-rate-limit', 60)).resolves.toBeNull();
   });
+
+  it('imports a late older activity and keeps targeted and older results from moving the general watermark', async () => {
+    const adapter = new FakeStravaAdapter();
+    const fetchPage = adapter.fetchActivityPage.bind(adapter);
+    let visible = [providerOnly];
+    adapter.fetchActivityPage = async (input) => {
+      const page = await fetchPage(input);
+      const activities = input.page === 1 ? visible.filter(activity =>
+        (!input.after || activity.startDate > input.after) && (!input.before || activity.startDate < input.before)) : [];
+      return { ...page, activities, rawActivities: activities.map(activity => activity.raw) };
+    };
+    const runner = new ProviderSyncRunner(dispatchDb, dataDb, adapter, cipher, { workerId: 'provider-late' });
+    const scoped = <T>(fn: (db: TestDatabase) => Promise<T>) => withAccountContext(dataDb, LEGACY_ACCOUNT_ID, fn);
+    const enqueue = (input: Omit<Parameters<ProvidersRepository['enqueueSync']>[0], 'connectionId'>) =>
+      scoped(db => new ProvidersRepository(db).enqueueSync({ connectionId, ...input }));
+    const watermark = () => scoped(async db => (await db.selectFrom('provider_connections').select('cursor_json').executeTakeFirstOrThrow()).cursor_json);
+
+    await seedConnectionAndJob(dataDb, cipher);
+    expect(await runner.processNext()).toBe(true);
+    expect(await watermark()).toEqual({ highWatermark: providerOnly.startDate.toISOString() });
+
+    visible = [workbookOverlap]; // An activity from the prior day appears after the checkpoint.
+    const late = await enqueue({ mode: 'incremental' });
+    expect(late.requestedAfter).toBe(new Date(providerOnly.startDate.getTime() - 72 * 60 * 60 * 1000).toISOString());
+    expect(await runner.processNext()).toBe(true);
+    expect((await readEvidence(dataDb, late.id, cipher)).links).toHaveLength(2);
+    expect(await watermark()).toEqual({ highWatermark: providerOnly.startDate.toISOString() });
+
+    const newer = { ...providerOnly, providerActivityId: '1003', startDate: new Date('2026-08-05T06:00:00Z'), localDate: '2026-08-05', raw: { id: 1003 } };
+    visible = [newer];
+    for (const mode of ['incremental', 'webhook_refresh'] as const) {
+      const targeted = await enqueue({ mode, requestedBefore: new Date('2026-08-06T00:00:00Z') });
+      expect(targeted.requestedAfter).toBeNull();
+      expect(await runner.processNext()).toBe(true);
+      expect((await readEvidence(dataDb, targeted.id, cipher)).job.status).toBe('succeeded');
+      expect(await watermark()).toEqual({ highWatermark: providerOnly.startDate.toISOString() });
+    }
+    expect((await scoped(db => db.selectFrom('provider_activity_links').select('provider_activity_id').where('provider_activity_id', '=', '1003').execute()))).toHaveLength(1);
+  });
 });
 
 async function seedConnectionAndJob(db: TestDatabase, credentialCipher: CredentialCipher): Promise<string> {

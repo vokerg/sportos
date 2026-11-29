@@ -95,7 +95,12 @@ export class GarminJobRunner{
    const runner=this;
    const enrichment=new Enrichment(primary,detail,storage,{isDevelopmentMode:()=>false},{status:async()=>({})},undefined,undefined,routes);
    stage='execution';
-   const result=job.operation==='day'||job.operation==='sync'?await new GarminDayService(primary,detail,storage,enrichment,credentials.time_zone).fetch({id:job.owner_id},job.operation==='sync'?job.sync_next_date!:job.calendar_date!,job.refresh,controller.signal):await enrichment.fetch({id:job.owner_id},job.activity_id!,job.refresh);
+   const account={id:job.owner_id};
+   const dayService=new GarminDayService(primary,detail,storage,enrichment,credentials.time_zone);
+   const replayRecentDay=job.operation==='sync'&&job.sync_next_date!<credentials.sync_cursor_date;
+   const result=job.operation==='activity'
+    ?await enrichment.fetch(account,job.activity_id!,job.refresh)
+    :await dayService.fetch(account,job.operation==='sync'?job.sync_next_date!:job.calendar_date!,job.refresh&&!replayRecentDay,controller.signal,replayRecentDay);
    const categories=(result as {categories?:Array<{state:string}>}).categories??[];
    if(categories.some(c=>c.state==='authentication_required'))throw new Error('GARMIN_REAUTHORIZATION_REQUIRED');
    if(categories.some(c=>c.state==='rate_limited'))throw new Error('GARMIN_RATE_LIMITED_RETRY_LATER');
@@ -119,7 +124,7 @@ export class GarminJobRunner{
   if(current.cancellation_requested_at)status='cancelled';
   const checkpoint=status==='succeeded'&&(current.operation==='day'||current.operation==='sync');
   const date=current.operation==='sync'?current.sync_next_date:current.calendar_date;
-  if(checkpoint)await new GarminJobsRepository(tx).advanceCursor(current.connection_id,date!);
+  if(checkpoint&&current.operation==='sync')await new GarminJobsRepository(tx).advanceCursor(current.connection_id,date!);
   const more=checkpoint&&current.operation==='sync'&&date!<current.sync_to!;
   if(more)status='queued';
   const nextDate=checkpoint&&current.operation==='sync'?new Date(Date.parse(date!+'T00:00:00Z')+86400000).toISOString().slice(0,10):null;
