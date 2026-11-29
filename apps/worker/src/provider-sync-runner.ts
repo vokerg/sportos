@@ -84,29 +84,30 @@ export class ProviderSyncRunner {
         }
 
         if (fetched.activities.length === 0) break;
-        for (const activity of fetched.activities) {
-          rawCount += 1;
-          if (!highWatermark || activity.startDate > highWatermark) highWatermark = activity.startDate;
-          const canonicalType = canonicalActivityType(activity);
-          const raw = boundedRaw(activity.raw);
-          const rawHash = hashJson(raw);
-          if (!canonicalType) {
-            await this.recordSkipped(job.ownerId, requireBatch(batchId), activity, raw, rawHash, 'UNSUPPORTED_ACTIVITY_TYPE');
-            warningCount += 1;
-            continue;
-          }
-          const result = await this.withOwner(job.ownerId, (db) => new ProvidersRepository(db).ingestActivitySnapshot(
-            stravaSnapshotInput(activity, {batchId: requireBatch(batchId), connectionId: job.connectionId, raw, rawHash}),
-          ));
-          if (result.activityId) activityCount += 1;
-          if (result.performanceEventWritten) performanceCount += 1;
-          if (result.warning) warningCount += 1;
-        }
-
-        const cursor: Json = { page: page + 1, highWatermark: highWatermark?.toISOString() ?? null, rawCount, activityCount, performanceCount, warningCount };
         await this.withOwner(job.ownerId, async (db) => {
-          await new ImportsRepository(db).updateBatchCounts(requireBatch(batchId), { row_count: rawCount, normalized_count: activityCount, warning_count: warningCount, status: 'normalized' }, 'provider-page-committed');
-          await new ProvidersRepository(db).updateCursor(job.id, this.workerId, cursor, Math.min(95, 10 + page));
+          const providers = new ProvidersRepository(db);
+          const imports = new ImportsRepository(db);
+          const currentBatchId = requireBatch(batchId);
+          for (const activity of fetched.activities) {
+            rawCount += 1;
+            if (!highWatermark || activity.startDate > highWatermark) highWatermark = activity.startDate;
+            const raw = boundedRaw(activity.raw);
+            const rawHash = hashJson(raw);
+            if (!canonicalActivityType(activity)) {
+              await recordSkipped(imports, currentBatchId, activity, raw, rawHash);
+              warningCount += 1;
+              continue;
+            }
+            const result = await providers.ingestActivitySnapshot(
+              stravaSnapshotInput(activity, {batchId: currentBatchId, connectionId: job.connectionId, raw, rawHash}),
+            );
+            if (result.activityId) activityCount += 1;
+            if (result.performanceEventWritten) performanceCount += 1;
+            if (result.warning) warningCount += 1;
+          }
+          const cursor: Json = { page: page + 1, highWatermark: highWatermark?.toISOString() ?? null, rawCount, activityCount, performanceCount, warningCount };
+          await imports.updateBatchCounts(currentBatchId, { row_count: rawCount, normalized_count: activityCount, warning_count: warningCount, status: 'normalized' }, 'provider-page-committed');
+          await providers.updateCursor(job.id, this.workerId, cursor, Math.min(95, 10 + page));
         });
 
         if (fetched.rateLimit.retryAt) {
@@ -156,13 +157,12 @@ export class ProviderSyncRunner {
     });
   }
 
-  private async recordSkipped(ownerId: string, batchId: string, activity: ProviderActivity, raw: Json, rawHash: string, code: string): Promise<void> {
-    await this.withOwner(ownerId, async (db) => {
-      const records: NewSourceRecord[] = [{ import_batch_id: batchId, source: 'strava_api', sheet_name: null, row_index: null, source_record_key: activity.providerActivityId, row_hash: rawHash, raw_json: raw, normalized_entity_type: null, normalized_entity_id: null, status: 'skipped', errors: [], warnings: [{ code, message: `Unsupported Strava activity type ${activity.sportType ?? activity.type}.` }] }];
-      await new ImportsRepository(db).insertSourceRecords(records);
-    });
-  }
   private withOwner<T>(ownerId: string, callback: (db: Kysely<Database>) => Promise<T>): Promise<T> { return withAccountContext(this.dataDb, ownerId, callback); }
+}
+
+async function recordSkipped(imports: ImportsRepository, batchId: string, activity: ProviderActivity, raw: Json, rawHash: string): Promise<void> {
+  const records: NewSourceRecord[] = [{ import_batch_id: batchId, source: 'strava_api', sheet_name: null, row_index: null, source_record_key: activity.providerActivityId, row_hash: rawHash, raw_json: raw, normalized_entity_type: null, normalized_entity_id: null, status: 'skipped', errors: [], warnings: [{ code: 'UNSUPPORTED_ACTIVITY_TYPE', message: `Unsupported Strava activity type ${activity.sportType ?? activity.type}.` }] }];
+  await imports.insertSourceRecords(records);
 }
 
 function cursorObject(cursor: Json): Record<string, Json> { return typeof cursor === 'object' && cursor !== null && !Array.isArray(cursor) ? cursor : {}; }

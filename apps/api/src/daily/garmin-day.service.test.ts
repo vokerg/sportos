@@ -15,6 +15,7 @@ function setup(enabled=true) {
   const publish=vi.spyOn(GarminDayRepository.prototype,'publish').mockResolvedValue(undefined);
   const retain=vi.spyOn(GarminDayResourcesRepository.prototype,'retain').mockResolvedValue(undefined);
   vi.spyOn(GarminDayResourcesRepository.prototype,'read').mockResolvedValue({payload_json:{}});
+  vi.spyOn(GarminDayResourcesRepository.prototype,'retainedCategories').mockImplementation(async (_date, references) => new Set(references.keys()));
   return {service,primary,detail,enrichment,rows,publish,retain,uncovered};
 }
 const bundle=(changes: Record<string,unknown>={})=>({schema:'sportos.garmin-day.v1',date,categories:GARMIN_DAY_CATEGORIES.map(category=>({category,state:'unsupported',...changes}))});

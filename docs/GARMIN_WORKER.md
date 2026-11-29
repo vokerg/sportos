@@ -134,19 +134,25 @@ safely outlive an interrupted cross-database publication.
 The **Sync Garmin** control is on web Overview and native Home, and on both
 Providers screens. Navigation reads capability only. A fresh connection or V147
 upgrade seeds the cursor at midnight two calendar days ago in its Garmin time
-zone. General sync refreshes all eight day categories, including activities, in
-calendar order **including the cursor day**. A last refresh yesterday at 19:00
-therefore re-fetches yesterday's final steps and late uploads before today.
-The end date is fixed when queued; a new click after midnight includes the new day.
+zone. General sync starts from the earlier of the cursor and two calendar days
+ago and processes through today in date order. It refreshes all eight categories
+on the cursor day and later dates. For earlier dates in the recent overlap it
+rechecks the summary and activity discovery, plus any other category that lacks
+complete retained coverage. A recent successful empty response can therefore be
+checked again on the next run. A last refresh yesterday at 19:00 still re-fetches
+yesterday's final steps and late uploads. The end date is fixed when queued.
+A new click after midnight includes the new day.
 
 Each day is a separate fenced worker claim. Its successful completion atomically
 checkpoints the next job date and advances the connection cursor only if the day
 is newer (or it completes the initial unprocessed seed). The cursor timestamp is
-the worker completion time for that new day. Re-fetching an already processed day
-leaves both cursor fields unchanged. Explicitly fetching a newer day may skip
-older backlog by maintainer policy. Failure, cancellation and lost leases do not
-checkpoint the affected day; earlier successful days remain retained/checkpointed.
-Retry starts a new inclusive window from the current cursor. Active duplicate sync
+the worker completion time for that new day. Replaying an already processed day
+leaves both cursor fields unchanged. Explicitly fetching one day retains evidence
+for that date without advancing general sync progress. Failure, cancellation and
+lost leases do not checkpoint the affected day. Earlier successful days remain
+retained and checkpointed. Retry starts a new inclusive window using the current
+cursor and recent overlap. Late arrivals outside the overlap can be fetched
+explicitly. Active duplicate sync
 clicks return one job; after completion another click creates a fresh refresh,
 even on the same day. There is no once-per-day gate. The server bounds a job to
 3,661 days. No browser date, owner or cursor is accepted on the sync endpoint.

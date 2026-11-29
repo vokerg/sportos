@@ -136,9 +136,9 @@ Repeated pages, retries, incremental overlap, and provider edits converge throug
 
 ### Pagination, cursors, and high-watermarks
 
-The adapter requests at most 200 activities per page and continues until an empty page. An initial backfill freezes an upper bound. An incremental sync starts six hours before the last successful high-watermark to safely reread boundary updates.
+The adapter requests at most 200 activities per page and continues until an empty page. An initial backfill freezes an upper bound. A default incremental sync starts 72 hours before the last successful high-watermark. The filter uses activity start time, so the overlap can recover recent activities uploaded late. Older late uploads require an explicit range refresh.
 
-The job cursor stores the next page, counts, and the maximum observed activity start instant. A retry or rate-limit resume starts from that cursor. A successful empty incremental run preserves the connection’s previous high-watermark instead of clearing it.
+The job cursor stores the next page, counts, and the maximum observed activity start instant. A retry or rate-limit resume starts from that cursor. The connection high-watermark is monotonic for general runs. Empty, older-only, and explicitly targeted results preserve it. Jobs queued before range intent was recorded can finish retention and leave the watermark for the next general run.
 
 The independent worker uses bounded concurrency, polling, leases, heartbeats, stale recovery, cooperative cancellation, and graceful process shutdown. Provider execution is enabled only when all Strava and credential-key settings are present.
 
