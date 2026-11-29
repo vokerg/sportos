@@ -49,11 +49,24 @@ integration('Garmin queue through non-owner API, dispatcher and worker-data role
  it('rechecks a recent empty day after advancing, and refreshes the current day fully',async()=>{
   const account=(await app.insertInto('accounts').values({display_name:'Synthetic cursor',status:'active'}).returning('id').executeTakeFirstOrThrow()).id;
   await scoped(data,account,repo=>repo.importSession(id=>cipher.encrypt(account,id,session) as unknown as Json,'Europe/Copenhagen'));
-  let payload:Json={};const calls:{date:string;categories:string[]}[]=[];
-  vi.spyOn(GarminDayService.prototype,'localPayload').mockImplementation(async()=>payload);
+  const payloads=new Map<string,Json>();const calls:{date:string;categories:string[]}[]=[];
+  vi.spyOn(GarminDayService.prototype,'localPayload').mockImplementation(async entry=>payloads.get(entry.sourceHash!)!);
+  function artifact(category:string,payload:Json,state='available'){
+   const encoded=JSON.stringify(payload);
+   const sourceHash=createHash('sha256').update(encoded).digest('hex');
+   payloads.set(sourceHash,payload);
+   return {category,state,sourceHash,byteSize:Buffer.byteLength(encoded)};
+  }
   const bridge:GarminBridge={call:async request=>{
-   const input=request as {date:string;categories:string[]};calls.push(input);payload=calls.length===2?{}:{calendarDate:input.date,totalSteps:100+calls.length};
-   return {schema:'sportos.garmin-day.v1',date:input.date,categories:input.categories.map(category=>category==='summary'?{category,state:calls.length===2?'not_recorded':'available',sourceHash:createHash('sha256').update(JSON.stringify(payload)).digest('hex'),byteSize:100}:{category,state:'unsupported'})};
+   const input=request as {date:string;categories:string[]};calls.push(input);
+   const categories=input.categories.map(category=>{
+    if(category==='summary')return calls.length===2?artifact(category,{},'not_recorded'):
+     artifact(category,{calendarDate:input.date,totalSteps:100+calls.length});
+    if(category==='activities')return artifact(category,{complete:true,items:calls.length===5?
+     [{activityId:99,startTimeLocal:input.date+'T12:00:00',activityType:{typeKey:'walking'}}]:[]});
+    return {category,state:'unsupported'};
+   });
+   return {schema:'sportos.garmin-day.v1',date:input.date,categories};
   }};
   const initial=await scoped(app,account,repo=>repo.capability());expect(initial.cursor?.completed).toBe(false);
   const job=await scoped(app,account,repo=>repo.enqueue({operation:'sync'}));expect(job.totalDays).toBe(3);expect(job.from).toBe(initial.cursor?.date);
@@ -66,10 +79,16 @@ integration('Garmin queue through non-owner API, dispatcher and worker-data role
   const after=await scoped(app,account,repo=>repo.capability());expect(after.cursor).toMatchObject({date:job.to,completed:true});
   const again=await scoped(app,account,repo=>repo.enqueue({operation:'sync'}));expect(again.id).not.toBe(job.id);expect(again.from).toBe(job.from);expect(again.totalDays).toBe(3);
   const gap=calls[1]!.date;
-  const summary=()=>withAccountContext(app,account,db=>new GarminDayRepository(db).read(gap)).then(rows=>rows.find(row=>row.category==='summary'));
-  expect(await summary()).toMatchObject({state:'not_recorded'});
+  const gapRows=()=>withAccountContext(app,account,db=>new GarminDayRepository(db).read(gap));
+  expect(await gapRows()).toEqual(expect.arrayContaining([
+   expect.objectContaining({category:'summary',state:'not_recorded'}),
+   expect.objectContaining({category:'activities',projection_json:expect.objectContaining({identities:[]})}),
+  ]));
   for(let i=0;i<3;i++)await runner('cursor-worker',bridge).process((await discovery().claim('cursor-worker'))!);
-  expect(await summary()).toMatchObject({state:'available',projection_json:{steps:105}});
+  expect(await gapRows()).toEqual(expect.arrayContaining([
+   expect.objectContaining({category:'summary',state:'available',projection_json:expect.objectContaining({steps:105})}),
+   expect.objectContaining({category:'activities',projection_json:expect.objectContaining({identities:['native:99']})}),
+  ]));
   expect((await scoped(app,account,repo=>repo.capability())).cursor).toEqual(after.cursor);
   expect(calls.slice(3).map(call=>call.date)).toEqual(calls.slice(0,3).map(call=>call.date));
   expect(calls[3]?.categories).toEqual(['summary','activities']);
