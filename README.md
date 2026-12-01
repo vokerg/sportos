@@ -45,7 +45,7 @@ for tagging, recovery and how to match deployed SHAs to releases.
 - Acquire Garmin rich activity evidence through native JSON first, with feature coverage checks, bounded grouped execution and selective FIT fallback. Original FIT remains an explicit per-activity option. See the [coverage audit and benchmarks](docs/GARMIN_RICH_ACQUISITION.md).
 - Stage compact Garmin identity metadata and conservatively reconcile it with existing canonical activities, preserving corrected Strava values; retained Garmin resources use the separate detail database. The optional [single-activity local extractor](docs/GARMIN_SINGLE_ACTIVITY.md) is implemented as #99’s first phase; live extraction, retention, cache reuse and matching passed; full archive ingestion remains follow-up work.
 - Compare normalized Strava/Garmin activity-level values with independent processing status and existing canonical authority. Reprocess retained evidence without downloads; use the [bounded operator backfill](docs/ACTIVITY_METRICS.md) for history.
-- Use explicit Fetch, View retained data, and Refresh controls for Strava/Garmin on an activity; opening the page reads canonical facts and coverage only. Garmin displays source-specific session/running-dynamics metrics, laps, exercise sets and bounded raw resources. New Garmin downloads use the opt-in workstation helper; hosted instances can read retained data. See [Activities](docs/ACTIVITIES.md).
+- Use explicit Fetch, View retained data, and Refresh controls for Strava/Garmin on an activity; opening the page reads canonical facts and coverage only. Garmin displays source-specific session/running-dynamics metrics, laps, exercise sets and bounded raw resources. New Garmin downloads run as explicit durable jobs on a configured worker, including for hosted API clients; retained data can be viewed without a provider request. See [Activities](docs/ACTIVITIES.md) and [Garmin worker setup](docs/GARMIN_WORKER.md).
 - Disconnect safely by attempting remote revocation, removing local credentials, and cancelling queued or running synchronization work.
 
 ### Review, score, and export canonical records
@@ -499,8 +499,8 @@ set before treating the database invariants as validated.
 
 The completed roadmap is a strong local and account-scoped foundation, not a finished hosted service. Work not yet implemented includes:
 
-- full Garmin archive/bulk ingestion and incremental jobs/checkpoints; the targeted local FIT/Connect extractor and activity-page controls are implemented;
-- hosted Garmin downloads or Garmin OAuth, list-wide rich-data coverage badges, richer provider charts, Google Sheets and other provider integrations;
+- full Garmin archive/bulk ingestion; targeted day/activity Fetch/Refresh and explicit incremental day sync with durable checkpoints are implemented through a configured worker;
+- public multi-user Garmin sign-in/OAuth, list-wide rich-data coverage badges, richer provider charts, Google Sheets and other provider integrations;
 - operational provider-webhook subscription verification and inbox processing;
 - a broader cross-provider time-zone and locale policy;
 - hosted object deletion, backup, restoration, and account-erasure workflows;
@@ -514,6 +514,7 @@ Track new product and operational work in individual [GitHub issues](https://git
 ## Documentation
 
 - [Activities and explicit provider detail](docs/ACTIVITIES.md)
+- [Garmin worker Fetch/Refresh and incremental day sync](docs/GARMIN_WORKER.md)
 - [Local Garmin setup and single-activity import](docs/GARMIN_SINGLE_ACTIVITY.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Roadmap](docs/ROADMAP.md)
