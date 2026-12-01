@@ -43,24 +43,28 @@ storage; session/lap overview messages are bounded to 64 KiB each. Neither provi
 view replaces canonical facts or calculates official scores. Provider JSON may
 include private GPS and telemetry, so disclosure remains explicit.
 
-New Garmin downloads use the opt-in **local desktop helper** from #99. Enable
-`SPORTOS_GARMIN_LOCAL_FETCH_ENABLED=true` locally after `pnpm garmin:setup` and
-user-initiated `pnpm garmin:login`. The helper is allowed only for the fixed legacy
-account in non-production `dev-single-user` mode; it is disabled for production
-and other owners regardless of the flag. The browser receives no Garmin password,
-tokens, local paths, source hashes or blob keys. Hosted instances can still read
-retained Garmin data without the helper or Garmin login.
+New Garmin downloads use **durable worker jobs** (issue #226), not a direct
+desktop-helper request from the API. A trusted operator imports an encrypted
+account-bound Garmin session and configures the worker; see
+[Garmin worker setup](GARMIN_WORKER.md). The API and worker may run on separate
+machines. The activity enrichment response reports `garmin.fetchEnabled`,
+`fetchAvailability` and an active job for this activity, if present. Legacy
+polling deployments require a recent ready heartbeat; configured wake deployments
+can enqueue while the worker sleeps. The compatibility flag
+`SPORTOS_GARMIN_LOCAL_FETCH_ENABLED` no longer enables API Fetch/Refresh.
+Retained data remains readable without a ready Garmin worker.
 
-A linked complete Garmin version is reused with zero Garmin requests. Without a
-native link, an explicit Fetch performs one compact discovery request over UTC
-start date ±1 day, capped at 100 observations, then uses the shared #97 policy.
-A full page, nearby unsupported record, weak or multiple candidates requires
-review and downloads no originals. The selected original is downloaded/parsed
-through the bounded local extractor and checked against the requested canonical
-activity again before owner-scoped retention/reconciliation. No bulk sync or rich
-Strava prerequisite is introduced. Refresh preserves historical source versions.
-The bridge has a 180-second deadline and at most two active requests per process;
-repeat clicks for the same account/activity return a bounded conflict.
+Fetch requests cache reuse when current retained evidence is complete; Refresh
+explicitly requests a new provider version. Execution preserves conservative
+identity matching, review of ambiguous candidates and owner-scoped retention.
+Identical active requests return the same job; other targets on that connection
+may receive a busy result. Web and native clients poll the job, then reload
+retained evidence. Leaving the screen stops client polling, not the server job.
+Provider credentials, storage paths and hashes are not returned to clients.
+Neither job execution nor viewing retained data recalculates official scores.
+Full archive import and public multi-user Garmin sign-in remain outside this
+workflow. The [local single-activity extractor](GARMIN_SINGLE_ACTIVITY.md)
+documents the earlier operator workflow and helper setup.
 
 ## API
 
@@ -80,10 +84,15 @@ only; it never reads full source payloads or calls a provider.
 `GET /activities/:activityId/garmin-detail` reads the bounded Garmin overview.
 `GET /activities/:activityId/garmin-detail/resource?resourceType=records&chunkIndex=0`
 reads one retained detail/sets/records/laps resource (never private FIT manifests).
-`POST /activities/:activityId/garmin-detail` explicitly reuses/fetches Garmin with
-the same optional boolean `refresh`. IDs are canonical UUIDs, not user-selected
-owners or provider connections. Missing/foreign activities use the same 404;
-ambiguity, helper setup/authentication, rate limits and timeouts are safe and visible.
+`POST /activities/:activityId/garmin-detail` enqueues an explicit Garmin job and
+returns HTTP 202 with public job metadata. The only optional body field is
+boolean `refresh` (default false). IDs are canonical UUIDs, not user-selected
+owners or provider connections. Missing/foreign activities use the same 404.
+Use `GET /garmin/jobs/:id` to check status and the corresponding POST
+`/garmin/jobs/:id/cancel` or `/garmin/jobs/:id/retry` for cancellation or retry.
+After success, reload the retained overview with GET. See the
+[worker API and lifecycle](GARMIN_WORKER.md#api-and-clients) for readiness,
+rate-limit rescheduling, safe errors and bounded polling.
 
 `GET /activities/:activityId/source` returns the linked source record's ID, source type, and retained `raw_json` for the advanced disclosure. The browser calls it only when the section is opened. It does not include source hashes, ownership fields, storage internals, or provider credentials. A missing activity, foreign activity, or activity without a linked source record receives the same 404. All Activities routes use the authenticated account's `withAccount` context and forced row-level security.
 
