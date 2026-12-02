@@ -75,11 +75,10 @@ the existing session, CSRF, and API Origin settings throughout.
 ## Mobile iOS authentication (issue #187)
 
 **Transport:** The React Native client does not send browser cookies, fake an Origin
-header, store the SportOS password or select an account. The current hosted
-single-user password form remains **in the system browser** with its existing
-exact-Origin enforcement. For future OIDC mode, the existing browser login
-uses Authorization Code + PKCE and immutable issuer/subject identity;
-the mobile handoff begins only after the web user is authenticated.
+header, store the SportOS password or select an account. The configured SportOS login remains **in the system browser**: the personal
+password form uses exact-Origin enforcement, while OIDC and Google-only owner
+sign-in use Authorization Code + PKCE and immutable issuer/subject identity.
+The mobile handoff begins only after the web user is authenticated.
 
 **Browser-approved handoff (five-minute, single-use, PKCE protected):**
 
@@ -216,11 +215,28 @@ Provider configuration, optional AI-generator configuration, database credential
 
 ## Sessions and CSRF
 
-SportOS issues a random opaque session token. Only its SHA-256 digest is stored in Postgres. Sessions have bounded idle and absolute expiry, can be revoked immediately, and are returned in a `HttpOnly`, `SameSite=Lax` cookie. Production cookies must be `Secure`.
+SportOS issues random opaque session tokens. Only their SHA-256 digests are stored
+in Postgres. Browser and native sessions have bounded idle and absolute expiry
+and server-side revocation. Browser sessions are returned in an `HttpOnly`,
+`SameSite=Lax` cookie; production cookies must be `Secure`.
 
-A second readable cookie contains a random CSRF token. Unsafe requests must echo it in `X-SportOS-CSRF`; the API verifies cookie/header equality and the digest bound to the active server-side session. Credentialed CORS accepts only `SPORTOS_WEB_ORIGIN`.
+A second readable browser cookie contains a random CSRF token. Unsafe
+cookie-authenticated requests must echo it in `X-SportOS-CSRF`; the API verifies
+cookie/header equality and the digest bound to the active server-side session.
+Credentialed CORS accepts only `SPORTOS_WEB_ORIGIN`.
 
-Analysis uses `POST` because it accepts bounded structured questions and may insert audit metadata. Both `/analysis/tools/execute` and `/analysis/answers` therefore require the normal session-bound CSRF validation even though the canonical tools are read-only.
+Native clients send a separate `Authorization: Bearer smo_...` session without
+cookies or ambient CSRF. Invalid bearer credentials never fall back to cookie
+authentication; mixed credentials are rejected. Browser-only enrollment and
+approval operations still require a real browser session and CSRF. Remote MCP
+uses a distinct `smc_` bearer grant restricted to its read-only resource (see
+[ChatGPT plugin authentication](CHATGPT_PLUGIN.md#authentication)). Neither
+mobile bearer nor MCP grants substitute for browser approval.
+
+Analysis uses `POST` because it accepts bounded structured questions and may
+insert audit metadata. Browser calls to `/analysis/tools/execute` and
+`/analysis/answers` therefore require normal session-bound CSRF validation even
+though the canonical tools are read-only.
 
 Sign-out revokes the server-side session and expires both cookies. A browser 401 clears the authenticated cockpit state and prevents protected components from continuing to poll or issue analysis requests.
 
@@ -251,19 +267,39 @@ A normal development setup should use a local or test OIDC provider and the regu
 ## API routes
 
 ```text
+GET  /health
+GET  /auth/config
+POST /auth/password          personal password mode only
 GET  /auth/login?returnTo=/
 GET  /auth/callback
-GET  /auth/session
-POST /auth/logout
 POST /auth/dev-session       optional local-only bootstrap
+POST /auth/mobile/start
+POST /auth/mobile/exchange
 ```
 
-`GET /health`, login, callback, and the explicitly configured development bootstrap are public. All other application routes require an active session. Unsafe protected routes additionally require CSRF validation.
+These routes are exempt from the application session guard, but each sign-in or
+exchange endpoint enforces its own mode, credential, Origin, state or PKCE
+requirements as applicable. They do not grant anonymous access to athlete data.
+
+Protected authentication routes:
+
+```text
+GET  /auth/session
+POST /auth/logout
+POST /auth/google/enroll     browser session, enrollment enabled
+POST /auth/mobile/approve    browser session only
+```
+
+Ordinary protected application routes require an active session, except for the
+explicit isolated local development bypass. Unsafe cookie-authenticated requests
+also require CSRF; native bearer requests do not. Browser approval endpoints
+remain outside the development bypass. The separate MCP discovery, OAuth and
+resource endpoints are documented in [CHATGPT_PLUGIN.md](CHATGPT_PLUGIN.md).
 
 The daily score authority transition is a protected unsafe route:
 `POST /daily/:date/recalculate`. It derives the account from the authenticated
-session, requires the normal CSRF header, and never accepts an owner ID in the
-request body.
+session, requires the normal CSRF header for browser-cookie requests, and never
+accepts an owner ID in the request body.
 
 ## Local migration and worker configuration
 
