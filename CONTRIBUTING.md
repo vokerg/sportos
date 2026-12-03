@@ -112,7 +112,7 @@ Keep a PR centered on one maintenance or product outcome. The description should
 
 Before requesting review, run checks scoped to the change and report commands/results in the PR. For frontend-only work, run `pnpm check:web-architecture`, relevant Vitest tests (`pnpm --filter @sportos/web exec vitest run src/app/features/daily/state/daily-log.store.test.ts` (replace the test path for the change)) and `pnpm --filter @sportos/web typecheck`; use the web build for template/routing/bundling changes. The architecture command uses a fast source-boundary scan and synthetic Node tests, with no database, backend or worker dependency. See `docs/FRONTEND_ARCHITECTURE.md` for the enforced boundaries, legacy scope and frontend test pyramid. For documentation-only edits, review the diff and check links/references; no code or database test suite is needed. Use `pnpm typecheck`, `pnpm test`, and `pnpm build` for changes spanning runtime/package boundaries or when focused checks are insufficient.
 
-For database or importer work, also run the relevant migration and fixture/import checks. CI remains authoritative for its configured gates; do not add heavyweight required runs for a focused frontend or documentation PR.
+For database or importer work, also run the relevant migration and fixture/import checks. CI remains authoritative for its configured gates; do not add heavyweight required runs for a focused frontend or documentation PR. See the [CI coverage guide](README.md#ci-coverage) for the independent disposable database and GCP packaging jobs, and report optional Neon integration as skipped when its required configuration is absent. Never substitute a production or shared database for the disposable test cluster.
 
 ## Documentation
 
