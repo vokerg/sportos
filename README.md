@@ -235,13 +235,36 @@ cd sportos
 corepack enable
 pnpm install --frozen-lockfile
 cp .env.example .env
+```
+
+The example file contains placeholders. For a fresh development database, fill
+in the connection settings below **before** running the migrations:
+
+```bash
 pnpm db:migrate
 pnpm db:migrate:activity-detail
 ```
 
 Before `pnpm db:migrate`, set the three Neon migration variables from `.env.example`: `SPORTOS_FLYWAY_URL`, `SPORTOS_FLYWAY_USER`, and `SPORTOS_FLYWAY_PASSWORD`, plus the runtime URLs for `sportos_app`, `sportos_worker`, `sportos_worker_data`, and `sportos_legacy`. Configure all four `SPORTOS_ACTIVITY_DETAIL_*` values against a separate Neon project before running `pnpm db:migrate:activity-detail`; neither runtime nor migration credentials are shared with the primary project. The migration identities are separate from every runtime identity.
 
-SportOS uses API/web ports `3010`/`4210` by default. Neon is the only PostgreSQL service; all connections use the Neon URLs configured in `.env`.
+SportOS uses API/web ports `3010`/`4210` by default. The supported development
+setup uses the Neon URLs configured in `.env`.
+
+### Inspect an existing database locally
+
+If the target databases already have the schema required by this checkout, skip
+the migration commands. Confirm the Neon project, branch, and database for each
+URL before starting. Configure `DATABASE_URL` and
+`SPORTOS_ACTIVITY_DETAIL_DATABASE_URL` with their respective non-owner
+application connections; the activity-detail database must be in a separate
+project. Do not copy schema-owner credentials into the runtime settings.
+
+For inspection, use read-only database connections and run `pnpm dev:api` and
+`pnpm dev:web` in separate terminals. Do not start `pnpm dev` or
+`pnpm dev:worker` against a live database just to inspect it: they start a worker
+that can process queued work. Skipping the worker alone does not make the API
+read-only. Keep local development ports private and do not forward them while
+using the development sign-in mode below.
 
 ### Configure local development auth
 
@@ -309,7 +332,8 @@ Start the API, worker, and web application together:
 pnpm dev
 ```
 
-Open `http://localhost:4210` and sign in.
+Open `http://localhost:4210`. In `dev-single-user` mode, the application opens
+as the local legacy account; otherwise use the configured sign-in flow.
 
 For focused work, `pnpm dev:api` starts only the compiled/watch API, while
 `pnpm dev:web` and `pnpm dev:worker` remain available for separate processes.
