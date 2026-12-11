@@ -127,7 +127,12 @@ Authentication control-plane tables:
 - `auth_sessions`
 - `auth_transactions`
 
-SportOS uses OIDC Authorization Code with PKCE and does not store passwords. The provider's immutable issuer/subject pair provisions an internal account. Only opaque session and CSRF digests are stored. Sign-out revokes the server-side session.
+SportOS supports OIDC Authorization Code with PKCE and configured personal
+password/Google-only owner sign-in. OIDC identity uses the provider's immutable
+issuer/subject pair; personal password mode uses a configured scrypt verifier
+for the fixed legacy account, not a stored plaintext password. Browser and
+native sessions are opaque and digest-backed; browser CSRF tokens are also
+stored only as digests. Sign-out revokes the server-side session.
 
 The migrated single-user data belongs to fixed legacy account `00000000-0000-4000-8000-000000000001`. One explicitly configured OIDC issuer/subject may claim that account atomically; a second identity cannot claim it.
 
@@ -139,7 +144,15 @@ Runtime database identities:
 - `sportos_worker_data` — account-scoped import, provider-sync, and recomputation execution;
 - `sportos_data` — shared no-login privileges, excluding authentication, provider credential, and analysis-audit control planes.
 
-Credentialed CORS accepts one configured web origin. Unsafe authenticated requests, including analysis `POST` routes, require the readable CSRF cookie to be echoed in `X-SportOS-CSRF` and matched to the active session digest.
+Credentialed CORS accepts one configured web origin. Unsafe cookie-authenticated
+requests, including browser analysis `POST` routes, require the readable CSRF
+cookie to be echoed in `X-SportOS-CSRF` and matched to the active session digest.
+Native clients instead send an explicit, revocable `smo_` bearer session without
+cookies or CSRF; mixed credentials and browser-token substitution are rejected.
+Browser-only approval still requires a real session and CSRF. Remote MCP has its
+own `smc_` OAuth grant for the read-only resource, not ordinary application API
+access. See [mobile authentication](AUTHENTICATION.md#mobile-ios-authentication-issue-187)
+and [remote MCP authentication](CHATGPT_PLUGIN.md#authentication).
 
 See [ADR 0005](adr/0005-authentication-and-data-ownership.md), [ADR 0007](adr/0007-read-only-ai-analysis.md), [AUTHENTICATION.md](AUTHENTICATION.md), and [AI_ANALYSIS.md](AI_ANALYSIS.md).
 

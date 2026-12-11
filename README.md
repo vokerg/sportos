@@ -87,9 +87,9 @@ for tagging, recovery and how to match deployed SHAs to releases.
 
 ### Isolate every account
 
-- Authenticate with OIDC Authorization Code + PKCE; SportOS stores no passwords.
+- Authenticate with OIDC Authorization Code + PKCE, or the configured personal password/Google-only owner mode; the password mode uses an operator-configured scrypt verifier, never a plaintext password.
 - Map an immutable external `(issuer, subject)` identity to an internal account UUID.
-- Use opaque server-side sessions with idle and absolute expiry, immediate revocation, HttpOnly cookies, and session-bound CSRF protection.
+- Use opaque, revocable server-side sessions with idle and absolute expiry: HttpOnly cookies and session-bound CSRF for browsers, separate bearer sessions for native clients, and scoped read-only OAuth grants for remote MCP.
 - Scope uploads, imports, jobs, providers, canonical facts, scores, rules, audits, analysis runs, performance records, and exports to the signed-in account.
 - Enforce ownership with account-scoped constraints, same-owner foreign keys, immutable owner columns, and forced PostgreSQL row-level security.
 - Return the same generic result for foreign and nonexistent identifiers to reduce account enumeration.
@@ -390,13 +390,22 @@ pnpm import:local -- \
 
 ## API surface
 
-Public routes:
+Selected application routes are listed below. For sign-in modes and the complete
+browser/native authentication handoff, see [Authentication](docs/AUTHENTICATION.md#api-routes).
+Remote MCP endpoints and their separate OAuth contract are documented in the
+[ChatGPT plugin guide](docs/CHATGPT_PLUGIN.md).
+
+Public/session bootstrap routes (availability depends on the configured mode):
 
 ```text
 GET  /health
+GET  /auth/config
+POST /auth/password           configured personal password mode only
 GET  /auth/login?returnTo=/
 GET  /auth/callback
 POST /auth/dev-session        explicit local secret only
+POST /auth/mobile/start
+POST /auth/mobile/exchange
 ```
 
 Authenticated routes:
@@ -404,6 +413,8 @@ Authenticated routes:
 ```text
 GET  /auth/session
 POST /auth/logout
+POST /auth/google/enroll      browser-only, when enrollment is enabled
+POST /auth/mobile/approve     browser-only
 
 GET  /daily/summary?from=YYYY-MM-DD&to=YYYY-MM-DD&limit=365
 GET  /daily/manual-facts?from=YYYY-MM-DD&to=YYYY-MM-DD&limit=365
@@ -455,7 +466,14 @@ POST /rules/changes/:changeId/retry
 POST /rules/changes/:changeId/cancel
 ```
 
-All unsafe authenticated routes require `X-SportOS-CSRF`. The API validates real dates, ordered ranges, maximum spans, positive distances, limits, UUIDs, exact tool fields, and bounded questions before repository execution.
+Unsafe cookie-authenticated requests require the session-bound `X-SportOS-CSRF`
+header. Native clients use explicit `Authorization: Bearer smo_...` sessions
+without cookies or a CSRF header; mixed credentials are rejected. Browser-only
+approval and enrollment still require a real browser session. MCP uses a separate
+`smc_` credential restricted to its read-only resource. The isolated local
+`dev-single-user` mode is not a hosted authentication mechanism. The API validates
+real dates, ordered ranges, maximum spans, positive distances, limits, UUIDs,
+exact tool fields, and bounded questions before repository execution.
 
 ## Repository layout
 
