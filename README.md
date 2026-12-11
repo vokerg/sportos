@@ -482,6 +482,11 @@ pnpm test
 pnpm build
 ```
 
+The [CI workflow](.github/workflows/ci.yml) also runs focused architecture,
+operational-contract and integration checks. See [CI coverage](#ci-coverage)
+for the distinction between local disposable database tests and optional Neon
+integration.
+
 For database integration, create a disposable Neon branch/database whose name ends in `_test` or `-test`, apply the migrations with a separate schema-owner connection, and run the suites through their intended non-owner roles:
 
 ```bash
@@ -505,7 +510,34 @@ SPORTOS_TEST_DATABASE_URL=postgresql://sportos_legacy:<password>@<test-project>.
   pnpm --filter @sportos/importers test:integration
 ```
 
-CI covers frozen installation, type/unit/UI/build and offline Garmin parser/discovery checks. When the complete Neon CI secrets are provisioned, it additionally runs fresh primary migration through V128, populated ownership upgrades, account isolation, immutable ownership, split worker privileges, import/rule/provider job recovery, encrypted token refresh, raw provider provenance, idempotent delivery, workbook/provider overlap, overlap-safe manual Garmin staging, imported-ledger authority, unified bonus authority, manual canonical facts, explicit Strava recalculation, deterministic score provenance, canonical-export privacy, read-only analysis evaluations, cross-account analysis evidence, Angular workflow states, and production builds.
+### CI coverage
+
+The workflow has three jobs with different evidence boundaries:
+
+| Job | Validation | External credentials |
+|---|---|---|
+| `build` | Frozen install, Angular architecture guardrails, deployment/wake/versioning/plugin contract checks, local recovery, performance operator checks, typecheck, workspace tests, offline Garmin extractor tests and build. Optional Neon integration also runs here. | Neon secret set required only for the Neon-specific steps below. |
+| `garmin-worker` | Disposable PostgreSQL 16; fresh and populated-upgrade migrations of both primary and activity-detail schemas, retained fixture survival, detail CONNECT grants, non-owner Garmin and daily recalculation worker tests, idle/wake checks and Garmin day/JSON API integration. | None; uses an isolated runner-local database. |
+| `gcp-worker-package` | Native release packaging, deployment tests, isolated release installation, Python tests and systemd unit verification. | None; no GCP or production VM access. |
+
+When the complete Neon CI secret set is provisioned, `build` also migrates the
+fresh primary test branch through the latest committed migrations (no fixed
+V128 target), verifies a populated ownership upgrade from V105, and runs the
+configured DB, athlete MCP, API analysis/personal-records, worker and importer
+integration suites. The worker import/rule/provider steps collect JSON diagnostics
+before a final assertion checks that all three succeeded; their temporary
+`continue-on-error` settings do not make integration failures acceptable.
+
+For the runner-local database gate, the workflow builds `@sportos/worker` and
+runs `node scripts/test-garmin-worker-db.mjs` with
+`SPORTOS_GARMIN_DISPOSABLE_ADMIN_URL` pointing to a fresh, disposable PostgreSQL
+cluster at `127.0.0.1`, database `postgres`, and with Flyway on `PATH`. This
+script creates databases and changes test-role passwords; never point it at a
+shared, personal or production cluster. See [Garmin worker validation](docs/GARMIN_WORKER.md#validation).
+
+A successful CI run is evidence of the checks actually executed, not proof of a
+live provider connection, successful production deployment or a completed Neon
+integration run when those steps were skipped.
 
 The CI workflow expects dedicated Neon test branches and these repository secrets:
 `SPORTOS_CI_FLYWAY_URL`, `SPORTOS_CI_FLYWAY_USER`,
@@ -515,9 +547,12 @@ The CI workflow expects dedicated Neon test branches and these repository secret
 `SPORTOS_CI_APP_DATABASE_URL`, `SPORTOS_CI_WORKER_DATABASE_URL`, and
 `SPORTOS_CI_WORKER_DATA_DATABASE_URL`. Keep these branches separate from user data;
 the runtime roles remain non-owner and the Flyway role is migration-only.
-When these secrets are not provisioned, CI records the missing values and runs the
-static gates while explicitly skipping database validation; provision the complete
-set before treating the database invariants as validated.
+When any of these secrets is missing, `build` records the missing configuration
+in its job summary and skips the Neon-specific migration and integration steps.
+The independent `garmin-worker` disposable database job still runs, as does
+`gcp-worker-package`. Check the actual job/step results before reporting which
+database invariants were validated; a green build alone does not establish that
+the Neon-specific suites ran.
 
 ## Current limitations
 
