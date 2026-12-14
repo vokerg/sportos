@@ -8,19 +8,26 @@ Use:
 
 - Node.js 22
 - pnpm 9.12.0
-- a Neon PostgreSQL project and branch
-- Flyway CLI 10 or newer on `PATH`
+- Neon PostgreSQL connections for work that needs the API or database
+- Flyway CLI 10 or newer on `PATH` if you need to run migrations
 
-Install and validate from the repository root:
+Install dependencies and run the standard validation commands from the repository root:
 
 ```bash
 pnpm install --frozen-lockfile
-cp .env.example .env
-pnpm db:migrate
 pnpm typecheck
 pnpm test
 pnpm build
 ```
+
+Set up the database separately when your change needs it:
+
+- **Fresh development databases:** Follow the [Quick start](README.md#quick-start)
+  to configure `.env` and migrate both the primary and activity-detail databases.
+  Use development targets, not a shared or production database.
+- **Inspecting existing data:** Follow [Inspect an existing database locally](README.md#inspect-an-existing-database-locally).
+  Use read-only connections and start only the API and web app, not the worker.
+  Skip migrations if both databases already have the schema this checkout requires.
 
 Use pnpm exclusively. Do not commit `package-lock.json`, `yarn.lock`, framework caches, build output, local environment files, or personal workbook data.
 
