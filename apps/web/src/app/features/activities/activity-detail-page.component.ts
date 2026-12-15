@@ -99,10 +99,8 @@ import { startTime, title, displayedSubtype } from './activity.view-model';
         <sportos-provider-metric-status [statuses]="item.providerMetrics ?? []" [expanded]="true" />
         @if (item.providerDetail || item.garmin) {
           <button type="button" [disabled]="store.metricState() === 'loading'" (click)="store.reprocessMetrics()">{{ store.metricState() === 'loading' ? 'Rebuilding derived metrics…' : 'Rebuild derived metrics' }}</button>
-          <p>This replays already-retained FIT/Strava detail into comparison metrics. It does not contact a provider or change canonical distance, raw records, or scores.</p>
         }
         @if (store.metricError()) { <p role="alert">{{ store.metricError() }}</p> }
-        <p>Fetch downloads provider detail for this activity. View reads retained data. Garmin's full FIT download is an explicit option even for sports excluded from automatic day enrichment. Canonical activity facts and scores stay unchanged.</p>
         @if (store.coverageError()) { <p role="alert">Could not check retained data. <button type="button" (click)="store.refreshCoverage()">Check again</button></p> }
         @else if (!store.coverage()) { <p role="status">Checking retained data…</p> }
         @if (item.providerDetail?.provider === 'strava') {

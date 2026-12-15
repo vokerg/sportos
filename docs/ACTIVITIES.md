@@ -458,7 +458,7 @@ Score authority remains available in the day workspace and canonical export.
 
 ## Running best efforts (#122)
 
-Run detail adds a compact per-distance Strava/Garmin comparison with explicit Estimated, Calculated, Unavailable, Stale and Failed states. **Calculate retained efforts** reads retained evidence only; selective Fetch Strava detail can upgrade estimates. GET never processes streams/FIT or contacts a provider. See [policy, bounds, persistence and backfill](RUNNING_EFFORTS.md).
+Run detail compares Strava and Garmin times by distance and labels estimates and calculated results. **How times are calculated** shows the calculation details and reasons for estimates. **Calculate efforts** uses saved activity data. Fetch Strava detail can upgrade estimates. GET never processes streams/FIT or contacts a provider. See [policy, bounds, persistence and backfill](RUNNING_EFFORTS.md).
 
 
 Run comparison metrics display average speed as **Average pace** and maximum
