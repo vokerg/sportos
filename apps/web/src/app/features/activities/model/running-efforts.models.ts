@@ -36,8 +36,8 @@ const reasons: Record<string, string> = {
   missing_or_invalid_fit_distance: 'Native FIT distance in metres is missing or invalid.', invalid_fit_timestamp: 'A native UTC FIT timestamp is missing or invalid.',
   duplicate_fit_field: 'Native FIT fields are duplicated.', invalid_fit_fields: 'FIT fields are malformed.', ambiguous_timer_group: 'Multiple timer groups cannot establish active time.',
   activity_duration_limit: 'The recorded timeline exceeds the supported duration.', invalid_window: 'No trustworthy window covers this distance.',
-  too_short: 'Recorded distance is too short.', no_strava_link: 'No Strava source link.', no_garmin_link: 'No Garmin source link.', not_processed: 'Calculate retained efforts to inspect available evidence.',
-  streams_not_retained: 'Rich streams are not retained.', stale_streams: 'Retained streams belong to an older summary.', streams_unavailable: 'Strava streams were unavailable.',
+  too_short: 'Recorded distance is too short.', no_strava_link: 'No Strava source link.', no_garmin_link: 'No Garmin source link.', not_processed: 'Choose Calculate efforts to use saved activity data.',
+  streams_not_retained: 'No detailed Strava recording is saved for this run.', stale_streams: 'The detailed Strava recording is out of date.', streams_unavailable: 'The detailed Strava recording is unavailable.',
   missing_or_invalid_strava_summary: 'Valid Strava distance and moving time are unavailable.', no_fit_records: 'FIT records are not retained.', incomplete_fit_resources: 'The retained FIT resource bundle is incomplete.',
   insufficient_pause_evidence: 'Timer start/stop coverage is insufficient.', inconsistent_timer_events: 'Timer events are inconsistent.', unknown_timer_event: 'Timer event type is unsupported.',
   distance_during_pause_or_transition: 'Distance crosses an uncertain timer boundary.', unknown_recording_gap: 'No continuous measured window covers this target because recording gaps exceed 30 seconds.',
@@ -48,6 +48,6 @@ const reasons: Record<string, string> = {
   distance_and_pause_tolerance: 'Bounded pause convention and distance tolerance applied (0.1%, capped at 10 m).',
   duplicate_or_nonmonotonic_time: 'Timestamps are duplicated or out of order.', distance_reset: 'Cumulative distance resets.', implausible_distance_jump: 'Distance jumps exceed the running speed limit.',
   missing_or_misaligned_streams: 'Time, distance and moving streams are missing or misaligned.', invalid_stream_sample: 'A stream sample is invalid.', misaligned_stream_metadata: 'Stream sampling metadata disagrees.',
-  source_or_algorithm_changed: 'The source or calculation version changed; calculate retained efforts again.', retained_read_failed: 'Retained evidence could not be read; retry processing.', projection_failed: 'Results could not be saved; retry processing.',
+  source_or_algorithm_changed: 'The source data or calculation changed. Calculate efforts again.', retained_read_failed: 'Could not read the saved activity data. Try again.', projection_failed: 'Could not save the results. Try again.',
 };
 export function effortReason(reason: string | null) { return reason ? reasons[reason] ?? 'Retained evidence is insufficient or unsupported.' : ''; }

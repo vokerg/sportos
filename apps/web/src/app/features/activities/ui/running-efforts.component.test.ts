@@ -30,9 +30,13 @@ describe('running effort source comparison', () => {
     const el = render().nativeElement as HTMLElement; const cells = el.querySelectorAll('tbody tr:first-child td');
     expect(cells[0].textContent).toContain('24:35'); expect(cells[0].textContent).toContain('Estimated'); expect(cells[0].textContent).toContain('Strava summary · average pace');
     expect(cells[1].textContent).toContain('23:42'); expect(cells[1].textContent).toContain('Calculated'); expect(cells[1].textContent).toContain('Garmin FIT · timer-active time');
-    expect(el.textContent).not.toContain('21.1 km'); expect(el.textContent).not.toContain('Recorded distance is too short'); expect(el.textContent).toContain('not certified personal records');
+    expect(el.textContent).not.toContain('21.1 km'); expect(el.textContent).not.toContain('Recorded distance is too short');
     expect(el.querySelectorAll('tbody tr')).toHaveLength(1);
-    expect(el.querySelector('details')?.textContent).toContain('pause coverage: validated'); expect(el.textContent).toContain('Fetch Strava detail');
+    const details = el.querySelector('details')!;
+    expect(details.open).toBe(false);
+    expect(details.textContent).toContain('pause coverage: validated');
+    expect(details.textContent).toContain('No detailed Strava recording is saved for this run.');
+    expect(cells[0].querySelector('.reason')).toBeNull();
   });
   it('hides old durations in stale or failed state while preserving independent sources', () => {
     const el = render({ ...data, providers: data.providers.map(p => p.provider === 'strava' ? { ...p, state: 'stale' } : { ...p, state: 'failed' }) }).nativeElement as HTMLElement;
@@ -65,7 +69,7 @@ describe('running effort source comparison', () => {
   });
   it('shows an empty state instead of an unavailable-only catalog', () => {
     const el = render({ ...data, providers: data.providers.map(p => ({ ...p, efforts: p.efforts.map(e => ({ ...e, status: 'unavailable', durationS: null, reason: 'too_short' })) })) }).nativeElement as HTMLElement;
-    expect(el.querySelector('table')).toBeNull(); expect(el.textContent).toContain('No retained efforts cover these distances');
-    expect(el.querySelector('button')?.textContent).toContain('Calculate retained efforts');
+    expect(el.querySelector('table')).toBeNull(); expect(el.textContent).toContain('No effort times yet.');
+    expect(el.querySelector('button')?.textContent).toContain('Calculate efforts');
   });
 });

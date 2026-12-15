@@ -108,7 +108,7 @@ provider's distance. Fully stopped distance is valid pause evidence, not an
 invalid transition.
 Version 1 instead rejected any stopped distance increase; #124 corrects that
 overly strict behavior. Earlier algorithm versions become Stale on deployment
-until explicitly reprocessed with Calculate retained efforts. Historical
+until explicitly reprocessed with **Calculate efforts**. Historical
 projections remain immutable, and reprocessing makes no provider requests.
 Missing rich history is expected; full archive #98 and recurring #99 are not prerequisites.
 
@@ -157,7 +157,7 @@ without breaking canonical detail. Existing provider Fetch/View/Refresh remains:
 - Garmin original commit (including successful day activity retention) and explicit
   Garmin Fetch/Refresh/cache reuse process only Garmin efforts. Pending/unlinked
   Garmin data remains pending; later links are eligible for retained reprocessing.
-- **Calculate retained efforts** invokes
+- **Calculate efforts** invokes
   `POST /activities/:id/efforts/reprocess` with an empty body, normal session/CSRF,
   a canonical run UUID and the session owner. It processes both retained sources
   without provider calls. Unknown/private/download parameters are rejected.

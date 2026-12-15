@@ -9,7 +9,7 @@ original 21,100 m measurement; only their target identity is normalized. Histori
 Apply primary V137 before using the leaderboard/reconciliation endpoints. Effort
 algorithm **v5** adds marathon to the existing v4 pause/distance-qualified algorithm;
 older projections are stale until explicitly reprocessed. No new detail migration
-is required. Existing Fetch/Refresh and Calculate retained efforts publish compact
+is required. Existing Fetch/Refresh and Calculate efforts publish compact
 results; the next leaderboard read reflects them without provider requests.
 
 `GET /performance/leaderboard?distanceM=5000&from=YYYY-MM-DD&to=YYYY-MM-DD&limit=100&offset=0`

@@ -142,7 +142,7 @@ export class ActivityDetailStore implements OnDestroy {
   reprocessEfforts() {
     if(this.effortState()==='loading' || this.activity()?.activity_type!=='run') return;
     this.effortState.set('loading'); this.effortError.set(''); const generation=this.generation;
-    this.requests.set('efforts',this.api.reprocessEfforts(this.id).subscribe({next:()=>{if(generation!==this.generation)return;this.effortState.set('loaded');this.refreshActivity();},error:()=>{if(generation===this.generation){this.effortState.set('error');this.effortError.set('Could not calculate retained efforts. Evidence is safe; try again.');this.refreshActivity();}}}));
+    this.requests.set('efforts',this.api.reprocessEfforts(this.id).subscribe({next:()=>{if(generation!==this.generation)return;this.effortState.set('loaded');this.refreshActivity();},error:()=>{if(generation===this.generation){this.effortState.set('error');this.effortError.set('Could not calculate efforts. Try again.');this.refreshActivity();}}}));
   }
   reprocessMetrics() {
     if(this.metricState()==='loading') return;
