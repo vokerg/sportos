@@ -1,5 +1,5 @@
+import { formatDate } from './date-time';
 import { GarminDayCardComponent } from './features/daily/ui/garmin-day-card.component';
-import { NgTemplateOutlet } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnDestroy, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -20,30 +20,32 @@ import { isCalendarDate, shiftCalendarDays } from './shared/util/analytics-query
 @Component({
   selector: 'sportos-daily-detail-page',
   standalone: true,
-  imports: [NgTemplateOutlet, RouterLink, ScoreBreakdownPanelComponent, GarminDayCardComponent],
+  imports: [RouterLink, ScoreBreakdownPanelComponent, GarminDayCardComponent],
   template: `
-    <nav class="breadcrumb" aria-label="Breadcrumb">
-      <a routerLink="/daily">Daily Log</a><span aria-hidden="true">›</span><span>{{ date() || 'Daily score' }}</span>
-    </nav>
+    <div class="day-toolbar">
+      <a routerLink="/daily">← Daily Log</a>
+      <nav class="day-navigation" aria-label="Day navigation">
+        <button type="button" class="secondary" aria-label="Previous day" (click)="navigateDay(-1)" [disabled]="!adjacentDate(-1)">←</button>
+        @if (date(); as selected) { <time [attr.datetime]="selected">{{ formatDate(selected) }}</time> }
+        <button type="button" class="secondary" aria-label="Next day" (click)="navigateDay(1)" [disabled]="!adjacentDate(1)">→</button>
+      </nav>
+    </div>
     <section class="main-actions" aria-label="Day actions">
-      <div class="actions-heading">
-        <h2>Day actions</h2>
-        <nav class="day-navigation" aria-label="Day navigation">
-          <button type="button" class="secondary" (click)="navigateDay(-1)" [disabled]="!adjacentDate(-1)">← Previous day</button>
-          <button type="button" class="secondary" (click)="navigateDay(1)" [disabled]="!adjacentDate(1)">Next day →</button>
-        </nav>
-      </div>
-      <div class="action-buttons">
-        <button type="button" (click)="recalculate()" [disabled]="state() !== 'loaded' || recalculating() || savingManual() || refreshingFromStrava()">
-          {{ recalculating() ? 'Recalculating…' : 'Recalculate from activities' }}
-        </button>
-        <button type="button" (click)="refreshFromStrava()" [disabled]="!canRefreshFromStrava()" [title]="stravaRefreshHelp()">{{ stravaRefreshButtonLabel() }}</button>
-        <ng-container [ngTemplateOutlet]="garmin.primaryAction() ?? null" />
-        <button type="button" (click)="requestManualEdit()" [disabled]="state() !== 'loaded' || recalculating() || savingManual() || refreshingFromStrava()">Enter facts manually</button>
-      </div>
-      <p class="action-help">Strava refresh fetches activities and recalculates this day. Garmin Fetch/Refresh checks for updated day data; use Recalculate to update daily totals and score.</p>
-      @if (refreshingFromStrava() || stravaRefreshStatus() || !canRefreshFromStrava()) { <p class="action-help" role="status">{{ stravaRefreshHelp() }}</p> }
-      @if (garmin.store.fetching()) { <p class="action-help" role="status">Fetching from Garmin…</p> }
+      <button type="button" (click)="recalculate()" [disabled]="state() !== 'loaded' || recalculating() || savingManual() || refreshingFromStrava()">
+        {{ recalculating() ? 'Recalculating…' : 'Recalculate score' }}
+      </button>
+      <details class="day-options">
+        <summary>More actions</summary>
+        <div class="action-buttons">
+          <button type="button" class="secondary" (click)="refreshFromStrava()" [disabled]="!canRefreshFromStrava()">{{ stravaRefreshButtonLabel() }}</button>
+          <button type="button" class="secondary" (click)="requestManualEdit()" [disabled]="state() !== 'loaded' || recalculating() || savingManual() || refreshingFromStrava()">Edit daily totals</button>
+        </div>
+        @if (!refreshingFromStrava() && !stravaRefreshStatus() && providerConnectionLoaded() && stravaConnection()?.status !== 'connected') {
+          <p class="action-help">Connect Strava to refresh activities.</p>
+        }
+      </details>
+      @if (stravaRefreshStatus()) { <p class="action-help" role="status">{{ stravaRefreshStatus() }}</p> }
+      @if (garmin.store.fetching()) { <p class="action-help" role="status">Syncing Garmin…</p> }
       @if (recalculationError()) { <p class="refresh-error" role="alert">{{ recalculationError() }}</p> }
       @if (stravaRefreshError()) { <p class="refresh-error" role="alert">{{ stravaRefreshError() }}</p> }
       @if (garmin.store.error()) { <p class="refresh-error" role="alert">{{ garmin.store.error() }}</p> }
@@ -65,28 +67,30 @@ import { isCalendarDate, shiftCalendarDays } from './shared/util/analytics-query
       (recalculate)="recalculate()"
       (saveManualFacts)="saveManualFacts($event)"
       (closed)="close()">
-      <sportos-garmin-day-card #garmin [date]="date() ?? ''" [showPrimaryAction]="false" [coverageRevision]="garminCoverageRevision()" [inspection]="panel.activeTab() === 'sources'" (linkedActivities)="garminActivityIds.set($event)" />
+      <sportos-garmin-day-card #garmin [date]="date() ?? ''" [coverageRevision]="garminCoverageRevision()" [inspection]="panel.activeTab() === 'sources'" (linkedActivities)="garminActivityIds.set($event)" />
     </sportos-score-breakdown-panel>
   `,
   styles: [`
-    .main-actions { margin-bottom: 12px; padding: 16px; border: 1px solid var(--border-accent); border-radius: 12px; background: var(--accent-surface); }
-    .actions-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
-    .main-actions h2 { margin: 0; color: var(--text); font-size: 16px; }
-    .day-navigation { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
-    .action-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
-    .action-help { margin: 10px 0 0; color: var(--text-muted); font-size: 12px; }
-    .breadcrumb { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; color: var(--text-muted); font-size: 12px; }
-    .breadcrumb a { color: var(--link); font-weight: 700; text-decoration: none; }
-    @media (max-width: 600px) {
-      .day-navigation { margin-left: 0; }
-      .day-navigation button, .action-buttons button { min-height: 44px; }
-      .action-buttons { display: grid; grid-template-columns: minmax(0, 1fr); }
-      .breadcrumb a { display: inline-flex; align-items: center; min-height: 44px; }
+    .day-toolbar, .day-navigation { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+    .day-toolbar { justify-content:space-between; margin-bottom:12px; }
+    .day-toolbar a { color:var(--link); font-size:13px; font-weight:700; text-decoration:none; }
+    .day-navigation time { color:var(--text); white-space:nowrap; font-size:13px; font-variant-numeric:tabular-nums; }
+    .day-navigation button { width:44px; min-height:44px; padding:0; }
+    .main-actions { display:flex; flex-wrap:wrap; align-items:flex-start; gap:8px 12px; margin-bottom:16px; }
+    .main-actions > button, .day-options summary, .action-buttons button { min-height:44px; }
+    .day-options { min-width:0; }
+    .day-options summary { box-sizing:border-box; padding:12px 8px; cursor:pointer; color:var(--link); font-size:13px; font-weight:700; }
+    .action-buttons { display:flex; flex-wrap:wrap; gap:8px; }
+    .action-help, .refresh-error { flex-basis:100%; }
+    .action-help { margin:6px 0 0; color:var(--text-muted); font-size:12px; }
+    @media (max-width:600px) {
+      .action-buttons { display:grid; grid-template-columns:minmax(0,1fr); }
     }
     .refresh-error { margin: 8px 0 0; color: var(--danger); font-size: 12px; }
   `],
 })
 export class DailyDetailPageComponent implements OnInit, OnDestroy {
+  readonly formatDate = formatDate;
   readonly garminActivityIds = signal<string[]>([]);
   readonly garminCoverageRevision = signal(0);
   readonly date = signal<string | null>(null);
@@ -160,7 +164,7 @@ export class DailyDetailPageComponent implements OnInit, OnDestroy {
 
   stravaRefreshButtonLabel(): string {
     if (this.refreshingFromStrava()) return 'Refreshing from Strava…';
-    return this.activeStravaJobId() ? 'Check refresh status' : 'Refetch day from Strava';
+    return this.activeStravaJobId() ? 'Check refresh status' : 'Refresh from Strava';
   }
 
   refreshFromStrava(): void {

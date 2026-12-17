@@ -1,3 +1,4 @@
+import { displayDateTime } from '../ui/format.mjs';
 import {GarminSyncCard} from './GarminSyncCard';
 import React,{useCallback,useState} from 'react';
 import {useFocusEffect} from '@react-navigation/native';
@@ -28,7 +29,7 @@ export function StravaConnectionCard({connection,compact=false}:{connection:Conn
  const retryImport=()=>current&&action(jobPath(current.id)+'/retry');
  return <Card title="Strava">
   <SourceBadge label={connection.status.replaceAll('_',' ')}/>
-  {!compact?<Body subdued>Last completed sync: {connection.lastSyncAt?new Date(connection.lastSyncAt).toLocaleString():'Not reported'}</Body>:null}
+  {!compact?<Body subdued>Last completed sync: {connection.lastSyncAt?displayDateTime(connection.lastSyncAt):'Not reported'}</Body>:null}
   {connection.status!=='connected'?<Body subdued>Connect or reauthorize Strava in the SportOS website, then refresh connections here.</Body>:null}
   {current?<>
    <Body>{compact?'Strava import':'Latest sync'}: {current.status} · {current.progress}%</Body>

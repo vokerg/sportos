@@ -22,7 +22,7 @@ describe('Garmin day evidence card',()=>{
     const {component,injector}=setup();expect(component.status('not_recorded')).toContain('Not recorded');expect(component.status('unsupported')).toContain('Unsupported');expect(component.status('private')).toContain('Private');expect(component.status('authentication_required')).toContain('Authentication required');expect(component.status('rate_limited')).toContain('Rate limited');injector.destroy();
   });
   it('shows retained metric units and missing values without replacing a real zero',()=>{
-    const {component,injector}=setup();expect(component.metricRows({steps:0,distanceM:2500,totalCalories:null})).toEqual([{key:'steps',label:'All-day steps',value:'0'},{key:'distanceM',label:'Distance',value:'2.5 km'}]);injector.destroy();
+    const {component,injector}=setup();expect(component.metricRows({steps:0,distanceM:2500,totalCalories:null})).toEqual([{key:'steps',label:'Steps',value:'0'},{key:'distanceM',label:'Distance',value:'2.5 km'}]);injector.destroy();
   });
   it('switches inspection views without reloading coverage or fetching resources', () => {
     const {component, store, injector} = setup();
@@ -45,7 +45,7 @@ describe('Garmin day evidence card',()=>{
     const {component, injector} = setup();
     Object.defineProperty(component, 'inspection', {value: () => true});
     expect(component.metricRows({steps: 0, totalCalories: null})).toEqual([
-      {key: 'steps', label: 'All-day steps', value: '0'},
+      {key: 'steps', label: 'Steps', value: '0'},
       {key: 'totalCalories', label: 'Total calories', value: 'Not recorded'},
     ]);
     injector.destroy();
@@ -84,24 +84,24 @@ it.each(['missing', 'current', 'partial'] as const)('the main %s-day action requ
 
 it('explains cached and incomplete results without claiming a successful update', () => {
   const {fixture, store} = renderDay('current', 'cached');
-  expect(fixture.nativeElement.textContent).toContain('Saved data reused; use Refresh from Garmin');
+  expect(fixture.nativeElement.textContent).toContain('Saved');
   store.data.update(day => ({...day!, state: 'partial', result: 'fetched'}));
   fixture.detectChanges();
-  expect(fixture.nativeElement.textContent).toContain('Update attempted; some data is still unavailable');
-  expect(fixture.nativeElement.textContent).not.toContain('Latest day data checked');
+  expect(fixture.nativeElement.textContent).toContain('Some data is still missing');
+  expect(fixture.nativeElement.textContent).not.toContain('Use Recalculate to update your score');
 });
 
 it('shows full current-day evidence as provisional and keeps refresh available after the day ends', () => {
   const { fixture, store, api } = renderDay('partial', 'fetched');
   store.data.update(day => ({ ...day!, completeness: 'in_progress' }));
   fixture.detectChanges();
-  expect(fixture.nativeElement.textContent).toContain('Incomplete — day in progress');
-  expect(fixture.nativeElement.textContent).toContain('even when every category has data');
-  expect(fixture.nativeElement.textContent).toContain('then use Recalculate');
-  expect(fixture.nativeElement.textContent).not.toContain('Latest day data checked');
+  expect(fixture.nativeElement.textContent).toContain('Today’s data is still updating');
+  expect(fixture.nativeElement.textContent).toContain('For final totals');
+  expect(fixture.nativeElement.textContent).toContain('then refresh here and recalculate');
+  expect(fixture.nativeElement.textContent).not.toContain('Use Recalculate to update your score');
   store.data.update(day => ({ ...day!, completeness: 'refresh_required', result: null }));
   fixture.detectChanges();
-  expect(fixture.nativeElement.textContent).toContain('Incomplete — refresh required');
+  expect(fixture.nativeElement.textContent).toContain('Needs a refresh');
   expect(api.fetch).not.toHaveBeenCalled();
   const button = [...fixture.nativeElement.querySelectorAll('button')].find(item => item.textContent?.trim() === 'Refresh from Garmin') as HTMLButtonElement;
   expect(button.disabled).toBe(false);
@@ -109,7 +109,7 @@ it('shows full current-day evidence as provisional and keeps refresh available a
   expect(api.fetch).toHaveBeenCalledExactlyOnceWith('2026-03-29', true);
 });
 
-it('disables both refresh controls while an update is running', () => {
+it('shows only one sync control and disables it while updating', () => {
   const {fixture, api} = renderDay('current');
   const pending = new Subject<never>();
   api.fetch.mockReturnValue(pending as never);
@@ -118,8 +118,8 @@ it('disables both refresh controls while an update is running', () => {
   fixture.detectChanges();
   const buttons = [...fixture.nativeElement.querySelectorAll('button')] as HTMLButtonElement[];
   expect(buttons.find(item => item.textContent?.includes('Updating Garmin day'))?.disabled).toBe(true);
-  expect(buttons.find(item => item.textContent?.trim() === 'Refresh from Garmin')?.disabled).toBe(true);
-  expect(fixture.nativeElement.textContent).toContain('This can take a few minutes');
+  expect(buttons.filter(item => /Refresh from Garmin|Updating Garmin day/.test(item.textContent ?? ''))).toHaveLength(1);
+  expect(fixture.nativeElement.textContent).toContain('Syncing');
   pending.complete();
   fixture.destroy();
 });

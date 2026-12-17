@@ -9,7 +9,7 @@ import { MobileApiError } from '../../../../packages/shared/src/mobile-api';
 import { useScreenSession as useSession } from '../auth/useScreenSession';
 import type { MainTabs, RootStack } from '../navigation/routes';
 import { Action, Body, Card, DateStepper, formatDistance, Metric, NavigationRow, Screen, SourceBadge, StatusPanel } from '../ui/primitives';
-import { isCalendarDate, localToday, shiftCalendarDate } from '../ui/format.mjs';
+import { displayDate, isCalendarDate, localToday, shiftCalendarDate } from '../ui/format.mjs';
 import { useSportosTheme } from '../ui/theme';
 import { sourceLabel } from '../ui/source-label';
 import { ProviderStatus } from '../ui/ProviderStatus';
@@ -137,7 +137,7 @@ export function HomeScreen({ navigation }: NativeBottomTabScreenProps<MainTabs, 
       <Action title="Open Activities" secondary onPress={() => navigation.navigate('Activities')} />
     </Card> : null}
     {view.data?.days.length ? <Card title="Your last three scored days">
-      {view.data.days.slice(0,3).map(day => <CompactRow key={day.metric_date} title={day.metric_date}
+      {view.data.days.slice(0,3).map(day => <CompactRow key={day.metric_date} title={displayDate(day.metric_date)}
         detail={formatPoints(day.total_points) + ' pt · ' + formatPoints(day.steps) + ' steps'}
         onPress={() => navigation.getParent<NativeStackNavigationProp<RootStack>>()?.navigate('DailyDetail', {date:day.metric_date})} />)}
     </Card> : null}
@@ -210,7 +210,7 @@ export function DailyScreen({ navigation }: NativeBottomTabScreenProps<MainTabs,
         retry={() => setRevision(v => v + 1)} /> : null}
       {history.kind === 'empty' ? <Body subdued>No saved days in your account yet.</Body> : null}
       {(history.data ?? []).map(row =>
-        <CompactRow key={row.metric_date} title={row.metric_date}
+        <CompactRow key={row.metric_date} title={displayDate(row.metric_date)}
           detail={formatPoints(row.total_points) + ' pt · ' + scoreAuthority(row.score_status)} sources={row.providerSources}
           onPress={() => navigation.getParent<NativeStackNavigationProp<RootStack>>()?.navigate('DailyDetail', { date: row.metric_date })} />)}
       {olderError ? <Body subdued>Older records could not be loaded; retry when connected.</Body> : null}
@@ -260,8 +260,8 @@ function DailyDetail({date,navigation}:{date:string;navigation:NativeStackNaviga
 
   const data = detail.data;
   const day = isCalendarDate(date) ? new Date(...(date.split('-').map(Number).map((n,i)=>i===1?n-1:n) as [number,number,number]),12) : null;
-  const heading = day ? (date===localToday()?'Today':new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'long'}).format(day)) : date;
-  const subtitle = day ? new Intl.DateTimeFormat('en-GB',{weekday:'long'}).format(day)+' · '+day.getFullYear() : 'DAILY';
+  const heading = displayDate(date);
+  const subtitle = day ? new Intl.DateTimeFormat('en-GB',{weekday:'long'}).format(day) : 'DAILY';
   return <Screen nested eyebrow={subtitle} title={heading}
     onRefresh={actions.busy||garmin.busy?undefined:()=>{setRevision(v=>v+1);garmin.load()}} refreshing={detail.kind==='loading'}>
     {isCalendarDate(date)?<DayActions actions={actions} garmin={garmin} navigation={navigation} date={date} ready={detail.kind==='loaded'||detail.kind==='empty'}/>:null}

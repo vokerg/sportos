@@ -6,7 +6,7 @@ import type {NativeStackNavigationProp,NativeStackScreenProps} from '@react-navi
 import {useScreenSession as useSession} from '../auth/useScreenSession';
 import {Action,Body,Card,Metric,NavigationRow,Screen,SourceBadge,StatusPanel,formatDistance,formatDuration,formatPace} from '../ui/primitives';
 import {useSportosTheme} from '../ui/theme';
-import {localToday,shiftCalendarDate} from '../ui/format.mjs';
+import { displayDate, parseDisplayDate, localToday,shiftCalendarDate } from '../ui/format.mjs';
 import type {MainTabs,RootStack} from '../navigation/routes';
 import {TARGETS,leaderboardPath,projectLeaderboard,projectEvent,type Leaderboard,type EventDetail} from './model.mjs';
 export function RunLabScreen({navigation}:NativeBottomTabScreenProps<MainTabs,'RunLab'>){
@@ -20,7 +20,7 @@ export function RunLabScreen({navigation}:NativeBottomTabScreenProps<MainTabs,'R
   void read<unknown>(leaderboardPath(query)).then(projectLeaderboard).then(data=>{if(active)setResult(data);}).catch(()=>{if(active)setError('Could not load qualified records. Check your connection and retry.');}).finally(()=>{if(active)setBusy(false);});
   return()=>{active=false;};
  },[read,query,revision]));
- const apply=()=>{try{leaderboardPath({distanceM,from,to});setQuery({distanceM,from,to,offset:0});}catch{setError('Enter valid YYYY-MM-DD dates with From before To.');}};
+ const apply=()=>{try{const range={from:from ? parseDisplayDate(from) : '',to:to ? parseDisplayDate(to) : ''};leaderboardPath({distanceM,...range});setQuery({distanceM,...range,offset:0});}catch{setError('Enter valid DD-MM-YYYY dates with From before To.');}};
  const stack=navigation.getParent<NativeStackNavigationProp<RootStack>>();
  return <Screen eyebrow="RUNNING" title="Run Lab">
   <Body subdued>Your best times. Recorded and imported results stay labelled.</Body>
@@ -29,8 +29,8 @@ export function RunLabScreen({navigation}:NativeBottomTabScreenProps<MainTabs,'R
    <NavigationRow title={query.from||'All history'} detail={query.to?'Through '+query.to:'Change date range'} icon="chart" onPress={()=>setShowRange(v=>!v)}/>
    {showRange?<>
 
-   <View style={{flexDirection:'row',gap:8}}>{[30,365,0].map(days=><View style={{flex:1}} key={days}><Action title={days?days+' days':'All time'} secondary onPress={()=>{const f=days?shiftCalendarDate(localToday(),1-days):'';const t=days?localToday():'';setFrom(f);setTo(t);setQuery({distanceM,from:f,to:t,offset:0});}}/></View>)}</View>
-   {[['From',from,setFrom],['To',to,setTo]].map(([label,value,setter])=><TextInput key={String(label)} accessibilityLabel={String(label)+' date YYYY-MM-DD'} placeholder={label+' YYYY-MM-DD (optional)'} placeholderTextColor={palette.muted} value={value as string} onChangeText={setter as (s:string)=>void} autoCapitalize="none" maxLength={10} style={{color:palette.text,borderColor:palette.border,borderWidth:1,borderRadius:10,padding:14,minHeight:48}}/>)}
+   <View style={{flexDirection:'row',gap:8}}>{[30,365,0].map(days=><View style={{flex:1}} key={days}><Action title={days?days+' days':'All time'} secondary onPress={()=>{const f=days?shiftCalendarDate(localToday(),1-days):'';const t=days?localToday():'';setFrom(displayDate(f));setTo(displayDate(t));setQuery({distanceM,from:f,to:t,offset:0});}}/></View>)}</View>
+   {[['From',from,setFrom],['To',to,setTo]].map(([label,value,setter])=><TextInput key={String(label)} accessibilityLabel={String(label)+' date DD-MM-YYYY'} placeholder={label+' DD-MM-YYYY (optional)'} placeholderTextColor={palette.muted} value={value as string} onChangeText={setter as (s:string)=>void} autoCapitalize="none" maxLength={10} style={{color:palette.text,borderColor:palette.border,borderWidth:1,borderRadius:10,padding:14,minHeight:48}}/>)}
    <Action title="Apply range" secondary disabled={busy} onPress={()=>{apply();setShowRange(false);}}/>
    </>:null}
   </Card>
@@ -42,7 +42,7 @@ export function RunLabScreen({navigation}:NativeBottomTabScreenProps<MainTabs,'R
     <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:16}}>
       <View style={{backgroundColor:row.rank===1?palette.lime:palette.soft,paddingHorizontal:14,paddingVertical:9,borderRadius:12}}>
         <Text style={{color:row.rank===1?'#1B3025':palette.accent,fontSize:20,fontWeight:'800'}}>#{row.rank}</Text>
-      </View><Text style={{color:palette.muted,fontSize:13}}>{row.date}</Text>
+      </View><Text style={{color:palette.muted,fontSize:13}}>{displayDate(row.date)}</Text>
     </View>
     <Metric label={formatDistance(result.targetDistanceM)} value={formatDuration(row.durationS)}/>
     <SourceBadge label={row.source==='excel'?'Original Excel':'Measured '+row.source}/>
@@ -72,6 +72,6 @@ export function PerformanceDetailScreen({route,navigation}:NativeStackScreenProp
  },[read,route.params.eventId,revision]));
  return <Screen nested title="Original achievement">
   {error?<StatusPanel kind="error" message="Original achievement is unavailable or offline." retry={()=>setRevision(n=>n+1)}/>:!data?<StatusPanel kind="loading" message="Reading historical evidence…"/>:null}
-  {data?<Card title={data.date}><Metric label={formatDistance(data.distanceM)} value={formatDuration(data.durationS)}/><Body>{formatPace(data.paceSPerKm)} · {data.isTreadmill?'Treadmill':'Run'}</Body><SourceBadge label={data.source.replaceAll('_',' ')}/><Body>{data.provenance}</Body><Body subdued>{data.reconciliation}</Body>{data.activityId?<Action title="Open linked run" onPress={()=>navigation.navigate('ActivityDetail',{activityId:data.activityId!})}/>:null}</Card>:null}
+  {data?<Card title={displayDate(data.date)}><Metric label={formatDistance(data.distanceM)} value={formatDuration(data.durationS)}/><Body>{formatPace(data.paceSPerKm)} · {data.isTreadmill?'Treadmill':'Run'}</Body><SourceBadge label={data.source.replaceAll('_',' ')}/><Body>{data.provenance}</Body><Body subdued>{data.reconciliation}</Body>{data.activityId?<Action title="Open linked run" onPress={()=>navigation.navigate('ActivityDetail',{activityId:data.activityId!})}/>:null}</Card>:null}
  </Screen>;
 }

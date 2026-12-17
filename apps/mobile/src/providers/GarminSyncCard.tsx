@@ -1,3 +1,4 @@
+import { displayDate, displayDateTime } from '../ui/format.mjs';
 import React,{useCallback,useState} from 'react';
 import {useFocusEffect} from '@react-navigation/native';
 import {Action,Body,Card} from '../ui/primitives';
@@ -34,7 +35,7 @@ export function GarminSyncCard(){
   },result=>{setJob(result.job);setData(result.connection)},'Garmin request could not be confirmed. Check status before trying again.');
  };
  return <Card title="Garmin">
-  {data?.cursor?<Body subdued>Cursor: {data.cursor.date} · {new Date(data.cursor.at).toLocaleString()}</Body>:null}
+  {data?.cursor?<Body subdued>Cursor: {displayDate(data.cursor.date)} · {displayDateTime(data.cursor.at)}</Body>:null}
   {data&&!data.enabled?<Body subdued>{data.reason==='worker_offline'?'Garmin worker is offline.':'Connect or reconnect Garmin on your workstation.'}</Body>:null}
   {current?<Body>Garmin {current.status}{current.operation==='sync'?' · '+(current.processedDays??0)+' / '+(current.totalDays??0)+' days':''}</Body>:null}
   {message?<Body subdued>{message}</Body>:null}

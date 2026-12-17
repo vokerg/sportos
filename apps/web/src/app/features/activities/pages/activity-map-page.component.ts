@@ -1,3 +1,4 @@
+import { formatDate } from '../../../date-time';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
@@ -16,7 +17,7 @@ import { startTime, title } from '../activity.view-model';
         <a [routerLink]="['/activity', id]">← Back to activity</a>
         @if (store.activity(); as item) {
           <h1>{{ item.source === 'strava' && item.notes ? item.notes : title(item) }}</h1>
-          <span>{{ item.activity_date }} @if (startTime(item.start_time)) { · {{ startTime(item.start_time) }} }</span>
+          <span>{{ formatDate(item.activity_date) }} @if (startTime(item.start_time)) { · {{ startTime(item.start_time) }} }</span>
         } @else { <h1>Activity map</h1> }
       </header>
       @if (store.state() === 'loading') { <p class="status" role="status">Loading activity…</p> }
@@ -40,6 +41,8 @@ import { startTime, title } from '../activity.view-model';
   `],
 })
 export class ActivityMapPageComponent implements OnInit, OnDestroy {
+  readonly formatDate = formatDate;
+
   readonly startTime = startTime;
   readonly title = title;
   id = '';

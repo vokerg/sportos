@@ -22,7 +22,7 @@ it('opens the tapped historical day on the parent detail stack instead of updati
  read.mockResolvedValue([day]);
  const navigate=vi.fn();const getParent=vi.fn(()=>({navigate}));let renderer!:ReactTestRenderer;
  await act(async()=>{renderer=create(<DailyScreen navigation={{getParent} as never} route={{} as never}/>)});
- const row=renderer.root.findByProps({accessibilityRole:'button',accessibilityLabel:'2026-10-20, 120 pt · Calculated score'});
+ const row=renderer.root.findByProps({accessibilityRole:'button',accessibilityLabel:'20-10-2026, 120 pt · Calculated score'});
  await act(async()=>{row.props.onPress()});
  expect(navigate).toHaveBeenCalledExactlyOnceWith('DailyDetail',{date:'2026-10-20'});
  await act(async()=>renderer.unmount());

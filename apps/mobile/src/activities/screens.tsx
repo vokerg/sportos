@@ -11,7 +11,7 @@ import { MobileApiError } from '../../../../packages/shared/src/mobile-api';
 import { useScreenSession as useSession } from '../auth/useScreenSession';
 import type { MainTabs, RootStack } from '../navigation/routes';
 import { Action, Body, Card, NavigationRow, Screen, SourceBadge, StatusPanel } from '../ui/primitives';
-import { formatDuration, localToday, localActivityTime } from '../ui/format.mjs';
+import { displayDate, formatDuration, localToday, localActivityTime } from '../ui/format.mjs';
 import { useSportosTheme } from '../ui/theme';
 import { sourceLabel } from '../ui/source-label';
 import { ProviderStatus } from '../ui/ProviderStatus';
@@ -309,7 +309,7 @@ function ActivityDetail({route,navigation}:NativeStackScreenProps<RootStack,'Act
       retry={safeId?reload:undefined}/>:null}
     {activity?<>
       <Card title={activity.name??title(activity.activity_type)}>
-        <Body subdued>{activity.activity_date}{localActivityTime(activity.start_time)?' · '+localActivityTime(activity.start_time):''}
+        <Body subdued>{displayDate(activity.activity_date)}{localActivityTime(activity.start_time)?' · '+localActivityTime(activity.start_time):''}
           {activity.subtype && !['outdoor','unknown'].includes(activity.subtype)?' · '+activity.subtype:''}</Body>
         <ProviderStatus sources={{strava:activity.linkedStrava,garmin:activity.linkedGarmin}}/>
         {activity.historicalSummary?<Body subdued>Imported training summary. Individual sessions and GPS aren’t available.</Body>:null}

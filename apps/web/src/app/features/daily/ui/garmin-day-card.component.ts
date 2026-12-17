@@ -1,44 +1,40 @@
-import { Component, OnChanges, SimpleChanges, inject, input, output, effect, TemplateRef, viewChild } from '@angular/core';
-import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
+import { formatDate, formatDateTime } from '../../../date-time';
+import { Component, OnChanges, SimpleChanges, inject, input, output, effect } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { GarminDayStore } from '../state/garmin-day.store';
 import { GARMIN_CATEGORY_LABELS, type GarminDayCategoryState, type GarminDayEvidence, type GarminDayCategoryEvidence } from '../model/garmin-day.models';
 @Component({
-  selector: 'sportos-garmin-day-card', standalone: true, imports: [DatePipe, DecimalPipe, RouterLink, NgTemplateOutlet], providers: [GarminDayStore],
+  selector: 'sportos-garmin-day-card', standalone: true, imports: [DecimalPipe, RouterLink], providers: [GarminDayStore],
   template: `
-    <ng-template #primaryAction>
-      <button type="button" (click)="store.fetch(true)" [disabled]="store.loading() || !store.data()?.fetchEnabled || store.fetching()">
-        {{ store.fetching() ? 'Updating Garmin day…' : store.data()?.state && store.data()?.state !== 'missing' ? 'Refresh from Garmin' : 'Fetch Garmin day' }}
-      </button>
-    </ng-template>
-    <section class="garmin-day" aria-label="Garmin day evidence" [attr.aria-busy]="store.loading() || store.fetching()">
+    <section class="garmin-day" aria-label="Garmin Connect" [attr.aria-busy]="store.loading() || store.fetching()">
       <h2>Garmin Connect</h2>
-      <p class="muted">Fetch and Refresh check Garmin for the latest day data, including later watch uploads. Use Recalculate to update daily totals and score.</p>
       @if (store.jobMessage()) { <p role="status">{{store.jobMessage()}}</p> }
       @if (store.job(); as job) {
         @if (job.status === 'queued' || job.status === 'running') { <button type="button" (click)="store.checkJob()" [disabled]="store.fetching()">Check Garmin status</button><button type="button" (click)="store.cancelJob()">Cancel Garmin request</button> }
         @if (job.status === 'failed' || job.status === 'cancelled') { <button type="button" (click)="store.retryJob()" [disabled]="store.fetching() || !store.data()?.fetchEnabled">Retry Garmin request</button> }
       }
-      @if (store.loading()) { <p role="status">Reading retained coverage…</p> }
+      @if (store.loading()) { <p role="status">Loading Garmin data…</p> }
       @if (store.data(); as day) {
-        <p role="status">{{ day.state === 'missing' ? 'Not fetched' : day.completeness === 'in_progress' ? 'Incomplete — day in progress' : day.completeness === 'refresh_required' ? 'Incomplete — refresh required' : day.state === 'partial' ? 'Some data needs another attempt' : 'Saved day data' }}
-          
-          @if (store.fetching()) { · Updating from Garmin… This can take a few minutes. }
-          @else if (day.result === 'fetched' && day.state === 'current') { · Latest day data checked. Use Recalculate to update daily totals and score. }
-          @else if (day.result === 'fetched' && day.completeness !== 'complete') { · Update attempted; this day remains incomplete. Previous saved evidence is kept. }
-          @else if (day.result === 'fetched') { · Update attempted; some data is still unavailable. Previous saved evidence is kept. }
-          @else if (day.result === 'cached') { · Saved data reused; use Refresh from Garmin to check for updates. }</p>
+        <p role="status">{{ day.state === 'missing' ? 'Not fetched' : day.completeness === 'in_progress' ? 'Today’s data is still updating' : day.completeness === 'refresh_required' ? 'Needs a refresh' : day.state === 'partial' ? 'Some data is missing' : 'Saved' }}
+
+          @if (store.fetching()) { · Syncing… }
+          @else if (day.result === 'fetched' && day.state === 'current' && day.completeness === 'complete') { · Use Recalculate to update your score. }
+          @else if (day.result === 'fetched' && day.completeness !== 'complete') { · Still incomplete. Showing your last saved data. }
+          @else if (day.result === 'fetched') { · Some data is still missing. }
+</p>
         @if (day.completeness === 'in_progress') {
-          <p role="status">Today's evidence is provisional, even when every category has data. Refresh from Garmin after the day ends and your watch has synced, then use Recalculate to update daily totals and score.</p>
+          <p role="status">For final totals, sync your watch after the day ends, then refresh here and recalculate.</p>
         } @else if (day.completeness === 'refresh_required') {
-          <p role="status">This day needs a check after it has ended. Refresh from Garmin after your watch has synced, then use Recalculate. Saved evidence remains available.</p>
+          <p role="status">Sync your watch, then refresh here and recalculate.</p>
         }
         <div class="actions">
-          @if (showPrimaryAction()) { <ng-container [ngTemplateOutlet]="primaryAction" /> }
-          <button type="button" (click)="store.view()" [disabled]="day.state === 'missing'">{{ store.expanded() ? 'Hide metrics' : 'Show metrics' }}</button>
-          <button type="button" (click)="store.fetch(true)" [disabled]="!day.fetchEnabled || day.state === 'missing' || store.fetching()">Refresh from Garmin</button>
+          <button type="button" (click)="store.fetch(true)" [disabled]="store.loading() || !store.data()?.fetchEnabled || store.fetching()">
+        {{ store.fetching() ? 'Updating Garmin day…' : day.state !== 'missing' ? 'Refresh from Garmin' : 'Fetch Garmin day' }}
+      </button>
+          <button type="button" class="secondary" (click)="store.view()" [disabled]="day.state === 'missing'">{{ store.expanded() ? 'Hide metrics' : 'Show metrics' }}</button>
         </div>
-        @if (!day.fetchEnabled) { <p class="muted">{{day.fetchAvailability === 'worker_offline' ? 'The Garmin worker is offline.' : 'Garmin needs a configured connection.'}} Saved data remains available.</p> }
+        @if (!day.fetchEnabled) { <p class="muted">{{day.fetchAvailability === 'worker_offline' ? 'Garmin sync is temporarily unavailable.' : 'Connect Garmin to sync.'}} Your saved data is still here.</p> }
         @if (store.expanded()) {
           <div class="categories">
             @for (item of visibleCategories(day.categories); track item.category) {
@@ -46,8 +42,8 @@ import { GARMIN_CATEGORY_LABELS, type GarminDayCategoryState, type GarminDayEvid
                 <h3>{{ labels[item.category] }}</h3>
                 @if (inspection() || !item.evidence) { <p>{{ status(item.state) }}</p> }
                 @if (inspection()) {
-                @if (item.retainedAt) { <p class="muted">Retained {{ item.retainedAt | date:'medium' }} · Garmin Connect · {{ day.date }}</p> }
-                @if (item.attemptedAt && item.state !== 'available') { <p class="muted">Last attempt {{ item.attemptedAt | date:'medium' }}</p> }
+                @if (item.retainedAt) { <p class="muted">Retained {{ formatDateTime(item.retainedAt) }} · {{ formatDate(day.date) }}</p> }
+                @if (item.attemptedAt && item.state !== 'available') { <p class="muted">Last attempt {{ formatDateTime(item.attemptedAt) }}</p> }
                 @if (item.retainedAt && ['failed', 'authentication_required', 'rate_limited'].includes(item.state)) { <p>Showing the previous retained version.</p> }
                 }
                 @if (item.evidence; as evidence) {
@@ -55,7 +51,7 @@ import { GARMIN_CATEGORY_LABELS, type GarminDayCategoryState, type GarminDayEvid
                     @for (measurement of evidence.measurements ?? []; track $index) {
                       <div class="measurement">
                         <strong>Measurement {{ $index + 1 }}</strong>
-                        <span>{{ measurement.recordedAt ? (measurement.recordedAt | date:'medium') : 'Source timestamp not recorded' }}</span>
+                        <span>{{ measurement.recordedAt ? formatDateTime(measurement.recordedAt) : 'Source timestamp not recorded' }}</span>
                         <dl>
                           <dt>Weight</dt><dd>{{ measurement.weightKg === null ? 'Not recorded' : (measurement.weightKg | number:'1.1-3') + ' kg' }}</dd>
                           <dt>BMI</dt><dd>{{ measurement.bmi ?? 'Not recorded' }}</dd>
@@ -68,7 +64,7 @@ import { GARMIN_CATEGORY_LABELS, type GarminDayCategoryState, type GarminDayEvid
                     }
                   } @else if (item.category === 'activities') {
                     @if (evidence.uncoveredStravaActivities) {
-                      <p role="status">Some Strava sessions have no Garmin coverage in this saved day. Refresh from Garmin to check for later uploads. Sessions recorded only in Strava may remain unpaired.</p>
+                      <p role="status">Some Strava activities don’t have a Garmin match.</p>
                     }
                     <p>{{ evidence.count ?? 0 }} Garmin activities @if (!evidence.complete) { · Incomplete } </p>
                     @if (inspection()) {
@@ -111,8 +107,8 @@ import { GARMIN_CATEGORY_LABELS, type GarminDayCategoryState, type GarminDayEvid
   `],
 })
 export class GarminDayCardComponent implements OnChanges {
-  readonly primaryAction = viewChild<TemplateRef<unknown>>('primaryAction');
-  readonly showPrimaryAction = input(true);
+  readonly formatDate = formatDate;
+  readonly formatDateTime = formatDateTime;
   readonly inspection = input(false);
   readonly coverageRevision = input(0);
   readonly linkedActivities = output<string[]>();
@@ -143,8 +139,8 @@ export class GarminDayCardComponent implements OnChanges {
   }
 }
 const METRICS: Record<string, [string,string]> = {
-  steps: ['All-day steps',''], distanceM: ['Distance',' m'], totalCalories: ['Total calories',' kcal'], activeCalories: ['Active calories',' kcal'], restingCalories: ['Resting calories',' kcal'], floorsClimbed: ['Floors climbed',''], floorsDescended: ['Floors descended',''], moderateIntensityMinutes: ['Moderate intensity',' min'], vigorousIntensityMinutes: ['Vigorous intensity',' min'],
-  sleepSeconds: ['Sleep',' s'], deepSleepSeconds: ['Deep sleep',' s'], lightSleepSeconds: ['Light sleep',' s'], remSleepSeconds: ['REM sleep',' s'], awakeSeconds: ['Awake',' s'], napSeconds: ['Naps',' s'], restingBpm: ['Resting heart rate',' bpm'], minBpm: ['Minimum heart rate',' bpm'], maxBpm: ['Maximum heart rate',' bpm'], lastNightAvgMs: ['Last night HRV average',' ms'], lastNightHighMs: ['Last night HRV high',' ms'], weeklyAvgMs: ['Weekly HRV average',' ms'], averageLevel: ['Average stress',''], maxLevel: ['Maximum stress',''], charged: ['Body Battery charged',''], drained: ['Body Battery drained',''],
+  steps: ['Steps',''], distanceM: ['Distance',' m'], totalCalories: ['Total calories',' kcal'], activeCalories: ['Active calories',' kcal'], restingCalories: ['Resting calories',' kcal'], floorsClimbed: ['Floors climbed',''], floorsDescended: ['Floors descended',''], moderateIntensityMinutes: ['Moderate intensity',' min'], vigorousIntensityMinutes: ['Vigorous intensity',' min'],
+  sleepSeconds: ['Sleep',' s'], deepSleepSeconds: ['Deep sleep',' s'], lightSleepSeconds: ['Light sleep',' s'], remSleepSeconds: ['REM sleep',' s'], awakeSeconds: ['Awake',' s'], napSeconds: ['Naps',' s'], restingBpm: ['Resting',' bpm'], minBpm: ['Lowest',' bpm'], maxBpm: ['Highest',' bpm'], lastNightAvgMs: ['Last night HRV average',' ms'], lastNightHighMs: ['Last night HRV high',' ms'], weeklyAvgMs: ['Weekly HRV average',' ms'], averageLevel: ['Average stress',''], maxLevel: ['Maximum stress',''], charged: ['Body Battery charged',''], drained: ['Body Battery drained',''],
 };
 
 function formatMetric(key: string, value: number, unit: string): string {

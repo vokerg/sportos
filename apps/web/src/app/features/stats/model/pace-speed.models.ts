@@ -1,3 +1,4 @@
+import { formatDate } from '../../../date-time';
 import type { EChartsOption } from 'echarts';
 
 export type PaceSpeedSport = 'run' | 'bike' | 'swim';
@@ -83,8 +84,8 @@ export function filteredDistanceM(bucket: PaceSpeedBucket): number {
   return Math.max(0, bucket.totalDistanceM - bucket.includedDistanceM - bucket.missingTimeDistanceM);
 }
 
-export function trendChartOptions(buckets: PaceSpeedBucket[], sport: PaceSpeedSport): EChartsOption {
-  const labels = buckets.map(bucket => bucket.key);
+export function trendChartOptions(buckets: PaceSpeedBucket[], sport: PaceSpeedSport, granularity: PaceSpeedGranularity = 'daily'): EChartsOption {
+  const labels = buckets.map(bucket => granularity === 'monthly' ? bucket.key.slice(0, 7) : formatDate(bucket.key));
   const pace = sport !== 'bike';
   const grid = [{ left: 62, right: 22, top: 40, height: '43%' }, { left: 62, right: 22, top: '69%', height: '20%' }];
   return {
@@ -102,7 +103,7 @@ export function trendChartOptions(buckets: PaceSpeedBucket[], sport: PaceSpeedSp
         const index = (Array.isArray(params) ? (params as Array<{ dataIndex?: number }>)[0]?.dataIndex : undefined) ?? 0;
         const bucket = buckets[index];
         if (!bucket) return '';
-        return bucket.key + '<br/>' +
+        return labels[index] + '<br/>' +
           (pace ? 'Pace: ' : 'Speed: ') + formatTrendValue(bucket.value, sport) + '<br/>' +
           'Included: ' + formatKm(bucket.includedDistanceM) + ' km<br/>' +
           'Filtered: ' + formatKm(filteredDistanceM(bucket)) + ' km';

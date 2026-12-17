@@ -1,3 +1,4 @@
+import { formatDate } from '../../../date-time';
 import { Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ActivityTypeIconComponent } from '../../../shared/ui/activity-type-icon.component';
@@ -11,7 +12,7 @@ import { title, displayedSubtype, startTime, listMetricHighlights, listSecondary
   imports: [RouterLink, ActivityTypeIconComponent, ProviderMetricStatusComponent],
   template: `
         <a class="card activity" [attr.data-sport]="activity().activity_type" [routerLink]="['/activity', activity().id]">
-          <div class="heading"><div class="activity-heading"><sportos-activity-type-icon [activityType]="activity().activity_type" [attr.data-sport]="activity().activity_type" /><strong>{{ title(activity()) }} @if (activity().historicalSummary) { <span class="muted">· Historical Excel summary</span> } @if (displayedSubtype(activity())) { <small [attr.title]="activity().runClassification ? 'Run type from Garmin' : null">· {{ displayedSubtype(activity()) }}</small> } @if (activity().distanceCorrection) { <span class="correction-badge">Manual correction</span> }</strong></div><span>{{ activity().activity_date }} @if (startTime(activity().start_time)) { · {{ startTime(activity().start_time) }} }</span></div>
+          <div class="heading"><div class="activity-heading"><sportos-activity-type-icon [activityType]="activity().activity_type" [attr.data-sport]="activity().activity_type" /><strong>{{ title(activity()) }} @if (activity().historicalSummary) { <span class="muted">· Historical Excel summary</span> } @if (displayedSubtype(activity())) { <small [attr.title]="activity().runClassification ? 'Run type from Garmin' : null">· {{ displayedSubtype(activity()) }}</small> } @if (activity().distanceCorrection) { <span class="correction-badge">Manual correction</span> }</strong></div><span>{{ formatDate(activity().activity_date) }} @if (startTime(activity().start_time)) { · {{ startTime(activity().start_time) }} }</span></div>
           @if (activity().source === 'strava' && activity().notes) { <div class="description">{{ activity().notes }}</div> }
           <sportos-provider-metric-status [statuses]="activity().providerMetrics ?? []" />
           <div class="metrics highlights">@for (metric of listMetricHighlights(activity()); track metric.label) { <span><b>{{ metric.value }}</b><small>{{ metric.label }}</small></span> }</div>
@@ -36,6 +37,8 @@ import { title, displayedSubtype, startTime, listMetricHighlights, listSecondary
   `],
 })
 export class ActivityCardComponent {
+  readonly formatDate = formatDate;
+
   readonly activity = input.required<Activity>();
   readonly title = title;
   readonly displayedSubtype = displayedSubtype;

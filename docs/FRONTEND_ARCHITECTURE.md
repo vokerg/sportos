@@ -199,6 +199,16 @@ Reusable analytics calendar/query behavior lives in `src/app/shared/util/analyti
 
 The helper is intentionally pure and feature-agnostic. It must not import Angular router types or feature models; pages pass only the minimal query-reader shape.
 
+## Date display
+
+Show full calendar dates as **DD-MM-YYYY**, with a four-digit year. On web,
+use `src/app/date-time.ts`; the native app uses `src/ui/format.mjs`.
+Date-only values retain their calendar day across time zones. Timestamps use
+the viewer's timezone unless a source timezone is specified. Month-only and
+year-only labels keep their precision. Retain ISO for URLs, API payloads,
+exports, sorting and machine-readable attributes. Native date pickers may
+follow the device locale.
+
 ## Core ownership
 
 ### Browser color preference

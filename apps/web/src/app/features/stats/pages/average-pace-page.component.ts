@@ -1,3 +1,4 @@
+import { formatDate } from '../../../date-time';
 import { ColorSchemeService } from '../../../core/theme/color-scheme.service';
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -81,7 +82,7 @@ const DEFAULT_RANGE = '6m' as const;
         <section class="card chart-card" aria-labelledby="pace-trend-title">
           <div class="section-title">
             <div><span class="page-kicker">Trend</span><h2 id="pace-trend-title">{{ reportSport() === 'bike' ? 'Speed and volume' : 'Pace and volume' }}</h2></div>
-            <span>{{ data()?.range?.from }} → {{ data()?.range?.to }}</span>
+            <span>{{ formatDate(data()?.range?.from) }} → {{ formatDate(data()?.range?.to) }}</span>
           </div>
           <div echarts class="pace-chart" [theme]="colorScheme.chartTheme()" [options]="chartOptions()" role="img" [attr.aria-label]="reportSport() + ' weighted trend and volume'"></div>
           <p class="chart-note">Blue = included distance; gray = excluded by pace/speed. {{ data()?.threshold === null ? 'Pace/speed filter is off.' : 'Pace/speed filter is on.' }} Source: Strava. Blank pace points mean no usable activities.</p>
@@ -145,6 +146,8 @@ const DEFAULT_RANGE = '6m' as const;
   `],
 })
 export class AveragePacePageComponent implements OnInit, OnDestroy {
+  readonly formatDate = formatDate;
+
   readonly colorScheme = inject(ColorSchemeService);
   readonly sport = signal<PaceSpeedSport>('run');
   readonly from = signal(quickRangeDates(DEFAULT_RANGE).from);
@@ -159,7 +162,7 @@ export class AveragePacePageComponent implements OnInit, OnDestroy {
   readonly rows = computed(() => this.data() ? fillTrendBuckets(this.data()!) : []);
   readonly reportSport = computed(() => this.data()?.sport ?? this.sport());
   readonly reportGranularity = computed(() => this.data()?.granularity ?? this.granularity());
-  readonly chartOptions = computed(() => trendChartOptions(this.rows(), this.reportSport()));
+  readonly chartOptions = computed(() => trendChartOptions(this.rows(), this.reportSport(), this.reportGranularity()));
   readonly defaultThreshold = computed(() => DEFAULT_THRESHOLDS[this.sport()]);
   readonly thresholdOptions = computed(() => thresholdOptions(this.sport()));
   readonly formatKm = formatKm;
@@ -266,7 +269,7 @@ export class AveragePacePageComponent implements OnInit, OnDestroy {
   inputValue(event: Event): string { return (event.target as HTMLSelectElement | HTMLInputElement).value; }
   checked(event: Event): boolean { return (event.target as HTMLInputElement).checked; }
   formatValue(value: number | null): string { return formatTrendValue(value, this.reportSport()); }
-  bucketLabel(key: string): string { return this.reportGranularity() === 'monthly' ? key.slice(0, 7) : key; }
+  bucketLabel(key: string): string { return this.reportGranularity() === 'monthly' ? key.slice(0, 7) : formatDate(key); }
   activityQuery(key: string): Record<string, string> {
     const report = this.data();
     const dates = bucketDateRange(key, this.reportGranularity(), report?.range.from ?? this.from(), report?.range.to ?? this.to());

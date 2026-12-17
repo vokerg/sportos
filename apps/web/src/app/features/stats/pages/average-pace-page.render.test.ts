@@ -58,7 +58,7 @@ describe('pace and speed report rendering', () => {
     grain.dispatchEvent(new Event('change'));
     fixture.detectChanges();
     expect(el.querySelector('#pace-table-title')?.textContent).toBe('Weekly activity ledger');
-    expect(el.querySelector('.chart-card .section-title')?.textContent).toContain('2026-01-01 → 2026-01-31');
+    expect(el.querySelector('.chart-card .section-title')?.textContent).toContain('01-01-2026 → 31-01-2026');
     const link = el.querySelector<HTMLAnchorElement>('tbody a')!;
     expect(link.getAttribute('href')).toContain('from=2026-01-01');
     expect(link.getAttribute('href')).toContain('to=2026-01-04');

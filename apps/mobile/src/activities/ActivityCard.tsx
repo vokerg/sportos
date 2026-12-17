@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSportosTheme } from '../ui/theme';
 import { SportMark } from '../ui/identity';
 import { sourceLabel } from '../ui/source-label';
-import { formatDuration, localActivityTime } from '../ui/format.mjs';
+import { displayDate, formatDuration, localActivityTime } from '../ui/format.mjs';
 import { activityDistance, summaryMetrics, title } from './model.mjs';
 import type { Activity } from './contracts';
 
@@ -16,7 +16,7 @@ function durationLabel(row:Activity) {
 function activityInfo(row:Activity) {
   const extras = summaryMetrics(row).filter(m => ['Pace','Avg speed','Avg HR'].includes(m.label))
     .map(m => m.label+': '+m.value).slice(0,2);
-  return [row.activity_date,localActivityTime(row.start_time),activityDistance(row),durationLabel(row),...extras]
+  return [displayDate(row.activity_date),localActivityTime(row.start_time),activityDistance(row),durationLabel(row),...extras]
     .filter(Boolean).join(' · ');
 }
 export function ActivityCard({activity,onOpen}: {activity:Activity;onOpen():void}) {
@@ -29,7 +29,7 @@ export function ActivityCard({activity,onOpen}: {activity:Activity;onOpen():void
     <View style={{flexDirection:'row',alignItems:'center',gap:12}}>
       <SportMark sport={activity.activity_type}/>
       <View style={{flex:1,gap:4}}><Text style={[styles.rowTitle,{color:palette.text}]}>{heading}</Text>
-      <Text style={[styles.mini,{color:palette.muted}]}>{activity.activity_date}{localActivityTime(activity.start_time)?' · '+localActivityTime(activity.start_time):''}</Text></View>
+      <Text style={[styles.mini,{color:palette.muted}]}>{displayDate(activity.activity_date)}{localActivityTime(activity.start_time)?' · '+localActivityTime(activity.start_time):''}</Text></View>
       <Text style={{color:palette.muted,fontSize:24}} accessible={false}>›</Text>
     </View>
     {activity.distance_m !== null ? <Text style={{color:palette.text,fontSize:27,fontWeight:'700',letterSpacing:-0.8,marginTop:4,fontVariant:['tabular-nums']}}>{activityDistance(activity)}</Text> : null}

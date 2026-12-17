@@ -38,3 +38,21 @@ export function localActivityTime(startTime) {
   return parsed && Number.isFinite(parsed.getTime())
     ? parsed.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'}) : null;
 }
+
+/** Render a calendar day without applying a timezone shift. */
+export function displayDate(value) {
+  return isCalendarDate(value) ? value.split('-').reverse().join('-') : value ?? '';
+}
+export function displayDateTime(value) {
+  if (!value || isCalendarDate(value)) return displayDate(value);
+  const instant = new Date(value);
+  return Number.isFinite(instant.getTime())
+    ? `${displayDate(localToday(instant))}, ${instant.toLocaleTimeString()}` : value;
+}
+/** Use ISO internally even when the editor accepts DD-MM-YYYY. */
+export function parseDisplayDate(value) {
+  if (!/^\d{2}-\d{2}-\d{4}$/.test(value)) throw new Error('Invalid calendar date');
+  const iso = value.split('-').reverse().join('-');
+  if (!isCalendarDate(iso)) throw new Error('Invalid calendar date');
+  return iso;
+}

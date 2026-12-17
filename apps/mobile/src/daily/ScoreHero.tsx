@@ -1,3 +1,4 @@
+import { displayDate } from '../ui/format.mjs';
 import React from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { ProviderStatus } from '../ui/ProviderStatus';
@@ -13,7 +14,7 @@ export function ScoreHero({ day, today, onOpen }: { day: DailySummary; today: st
     <TrackArt/>
     <View style={styles.top}>
       <Text accessibilityRole="header" style={[styles.label,{color:palette.heroMuted}]}>{day.metric_date===today?"TODAY'S SCORE":'LATEST SCORE'}</Text>
-      <View style={styles.date}><Text style={{color:palette.heroText,fontSize:11,fontWeight:'600'}}>{day.metric_date}</Text></View>
+      <View style={styles.date}><Text style={{color:palette.heroText,fontSize:11,fontWeight:'600'}}>{displayDate(day.metric_date)}</Text></View>
     </View>
     <View style={styles.scoreRow}>
       <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} maxFontSizeMultiplier={1.25} style={[styles.score,{color:palette.heroText}]}>{formatPoints(day.total_points)}</Text>
