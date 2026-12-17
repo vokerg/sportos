@@ -56,6 +56,16 @@ describe('OverviewPageComponent', () => {
     expect(component.recent()).toHaveLength(1);
   });
 
+  it('uses the right sport and plural when counting activities', () => {
+    const component = createComponent({ dailySummary: vi.fn() }, { getForDate: vi.fn() });
+    const [running, cycling, swimming] = component.sports;
+    expect(component.activityCount(0, running)).toBe('0 runs');
+    expect(component.activityCount(2, running)).toBe('2 runs');
+    expect(component.activityCount(1, cycling)).toBe('1 ride');
+    expect(component.activityCount(1, swimming)).toBe('1 swim');
+    expect(component.activityCount(2, swimming)).toBe('2 swims');
+  });
+
   it('routes the selected day to the complete edit workspace', () => {
     const router = { navigate: vi.fn().mockResolvedValue(true) };
     const component = createComponent(

@@ -98,7 +98,7 @@ import { startTime, title, displayedSubtype } from './activity.view-model';
         <h2>Provider data</h2>
         <sportos-provider-metric-status [statuses]="item.providerMetrics ?? []" [expanded]="true" />
         @if (item.providerDetail || item.garmin) {
-          <button type="button" [disabled]="store.metricState() === 'loading'" (click)="store.reprocessMetrics()">{{ store.metricState() === 'loading' ? 'Rebuilding derived metrics…' : 'Rebuild derived metrics' }}</button>
+          <button type="button" [disabled]="store.metricState() === 'loading'" (click)="store.reprocessMetrics()">{{ store.metricState() === 'loading' ? 'Recalculating metrics…' : 'Recalculate metrics' }}</button>
         }
         @if (store.metricError()) { <p role="alert">{{ store.metricError() }}</p> }
         @if (store.coverageError()) { <p role="alert">Could not check retained data. <button type="button" (click)="store.refreshCoverage()">Check again</button></p> }
@@ -163,7 +163,7 @@ import { startTime, title, displayedSubtype } from './activity.view-model';
       <details class="card provenance"><summary>Source and provenance</summary><dl>
         <div><dt>Source</dt><dd>{{ item.source }}</dd></div>
         @if (item.source_activity_id) { <div><dt>Source activity ID</dt><dd>{{ item.source_activity_id }}</dd></div> }
-        <div><dt>Canonical activity ID</dt><dd>{{ item.id }}</dd></div>
+        <div><dt>Activity ID</dt><dd>{{ item.id }}</dd></div>
         @if (item.provenance.sourceRecordId) { <div><dt>Source record ID</dt><dd>{{ item.provenance.sourceRecordId }}</dd></div> }
         @if (item.provenance.sourceRecordSource) { <div><dt>Source record type</dt><dd>{{ item.provenance.sourceRecordSource }}</dd></div> }
       </dl><sportos-activity-metric-provenance [metrics]="item.metricComparisons ?? []" /></details>

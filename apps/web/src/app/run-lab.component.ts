@@ -26,7 +26,7 @@ type DetailState = 'idle' | 'loading' | 'loaded' | 'error';
               <div><dt>Time</dt><dd>{{ formatDuration(detail()!.durationS) }}</dd></div>
               <div><dt>Markers</dt><dd>{{ markers(detail()!) }}</dd></div>
               <div><dt>Source</dt><dd>{{ detail()!.source }}</dd></div>
-              @if(detail()!.activityId){<div><dt>Linked run</dt><dd><a [routerLink]="['/activity',detail()!.activityId]">Open canonical activity</a></dd></div>}
+              @if(detail()!.activityId){<div><dt>Linked run</dt><dd><a [routerLink]="['/activity',detail()!.activityId]">View activity</a></dd></div>}
               @if(detail()!.reconciliation; as match){<div><dt>Workout reconciliation</dt><dd>{{match.status}} · {{match.method}} · v{{match.policyVersion}} · {{match.reason}}</dd></div>}
               <div><dt>Provenance</dt><dd>{{ detail()!.provenance.status }}</dd></div>
               <div><dt>Source record</dt><dd>{{ detail()!.provenance.sourceRecordId ?? 'Not available' }}</dd></div>

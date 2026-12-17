@@ -21,60 +21,67 @@ type OverviewState = 'loading' | 'loaded' | 'empty' | 'error';
   imports: [RouterLink, DailyQuickSheetComponent, ActivityCardComponent, SyncEverythingControlComponent],
   template: `
     <section class="overview-heading" aria-labelledby="overview-title">
-      <div><span class="page-kicker">Overview</span><h1 id="overview-title">Your training, at a glance</h1><p>Build your rhythm. A little perspective on the work you put in.</p></div>
+      <h1 id="overview-title">Training</h1>
       <div class="overview-actions">
-        <a routerLink="/daily">Open Daily Log</a>
+        <a routerLink="/daily">Daily Log</a>
       </div>
     </section>
 
     <sportos-sync-everything-control (updated)="load(); loadActivities()" />
 
     @if (state() === 'loading') {
-      <section class="card state-card" role="status">Loading your training snapshot…</section>
+      <section class="card state-card" role="status">Loading training…</section>
     } @else if (state() === 'error') {
       <section class="card state-card error" role="alert"><p>{{ errorMessage() }}</p><button type="button" (click)="load()">Try again</button></section>
     } @else if (state() === 'empty') {
-      <section class="card state-card"><h2>No scored days in the last 30 days</h2><p>Import a workbook, sync a provider, or enter daily facts to get started.</p><a routerLink="/imports">Go to imports</a></section>
+      <section class="card state-card"><h2>No daily scores in the last 30 days</h2><p>Sync your activities, import a spreadsheet, or add an entry in Daily Log.</p><a routerLink="/imports">Go to imports</a></section>
     }
     @if (state() === 'loaded' || state() === 'empty') {
-      <section class="summary-grid" aria-label="Last 30 days averages">
-        <article class="card hero-score"><span>Your 30-day rhythm</span><strong>{{ number(averages().score) }} <em>pt / day</em></strong><small>{{ range.from }} — {{ range.to }}</small><small>{{ averages().count }} of 30 days recorded · averages use recorded days</small></article>
-        <article class="card metric"><span>Daily movement</span><strong>{{ number(averages().steps) }} <em>steps</em></strong><small>Average per recorded day</small></article>
-        <article class="card metric"><span>Workout average</span><strong>{{ number(averages().workout) }} <em>pt / day</em></strong><small>Bonus average · {{ number(averages().bonus) }} pt / day</small></article>
-      </section>
-      <section class="card recent-card" aria-label="Seven-day sport totals">
-        <div class="section-heading"><div><span class="page-kicker">Last 7 days · {{ week.from }} — {{ week.to }}</span><h2>Your week in motion</h2></div><a routerLink="/activities">Explore activities →</a></div>
+      @if (state() === 'loaded') {
+        <section aria-labelledby="averages-title">
+          <h2 id="averages-title" class="averages-title">30-day averages</h2>
+          <div class="summary-grid">
+            <article class="card hero-score"><span>Daily score</span><strong>{{ number(averages().score) }} <em>pt / day</em></strong></article>
+            <article class="card metric"><span>Daily steps</span><strong>{{ number(averages().steps) }} <em>steps</em></strong></article>
+            <article class="card metric"><span>Workout points</span><strong>{{ number(averages().workout) }} <em>pt / day</em></strong><small>Bonus: {{ number(averages().bonus) }} pt / day</small></article>
+          </div>
+          @if (averages().count < 30) { <p class="average-coverage">Based on {{ averages().count }} of 30 days with scores.</p> }
+        </section>
+      }
+      <section class="card recent-card" aria-labelledby="weekly-title">
+        <div class="section-heading"><h2 id="weekly-title">Last 7 days</h2></div>
         <div class="sport-grid">
           @for (sport of sports; track sport.type) {
             <article class="sport-tile" [attr.data-sport]="sport.type"><span>{{ sport.label }}</span>
-              @if (sportData()[sport.type]; as data) { <strong>{{ distance(data.summary.distanceM) }}</strong><small>{{ data.summary.count }} sessions · canonical activities</small> }
+              @if (sportData()[sport.type]; as data) { <strong>{{ distance(data.summary.distanceM) }}</strong><small>{{ activityCount(data.summary.count, sport) }}</small> }
               @else { <strong>—</strong><small>{{ activityLoading() ? 'Loading…' : 'Unavailable' }}</small> }
-              <small>30-day daily avg · {{ optionalDistance(averages()[sport.type]) }}</small>
             </article>
           }
         </div>
       </section>
       <section class="card recent-card" aria-labelledby="sessions-title">
-        <div class="section-heading"><div><span class="page-kicker">Fresh off the finish line</span><h2 id="sessions-title">Recent sessions</h2></div><a routerLink="/activities">View all →</a></div>
+        <div class="section-heading"><h2 id="sessions-title">Recent activities</h2><a routerLink="/activities">All activities</a></div>
         @if (activityLoading()) { <p role="status">Loading activities…</p> }
-        @else if (activityError()) { <p role="alert">Some activity data is unavailable.</p><button type="button" (click)="loadActivities()">Retry activities</button> }
+        @else if (activityError()) { <p role="alert">Couldn’t load all activities.</p><button type="button" (click)="loadActivities()">Try again</button> }
         @for (activity of activities()?.items ?? []; track activity.id) {
           <sportos-activity-card [activity]="activity" />
         }
-        @if (!activityLoading() && !activityError() && !activities()?.items?.length) { <p>No sessions in the last 30 days.</p> }
+        @if (!activityLoading() && !activityError() && !activities()?.items?.length) { <p>No activities in the last 30 days.</p> }
       </section>
 
-      <section class="card recent-card" aria-labelledby="recent-days-title">
-        <div class="section-heading"><div><span class="page-kicker">Recent days</span><h2 id="recent-days-title">Your last three scored days</h2></div></div>
-        <div class="recent-table" role="table" aria-label="Recent scored days">
-          <div class="table-row header" role="row"><span role="columnheader">Date</span><span role="columnheader">Authority</span><span role="columnheader">Steps</span><span role="columnheader">Run</span><span role="columnheader">Bike</span><span role="columnheader">Total</span></div>
-          @for (row of recent(); track row.metric_date) {
-            <button type="button" class="table-row" role="row" (click)="selectDay(row)">
-              <span role="cell">{{ formatDate(row.metric_date) }}</span><span role="cell"><small class="status" [attr.data-status]="row.score_status">{{ status(row.score_status) }}</small></span><span role="cell">{{ number(row.steps) }}</span><span role="cell">{{ distance(row.run_m) }}</span><span role="cell">{{ distance(row.bike_m) }}</span><strong role="cell">{{ number(row.total_points) }}</strong>
-            </button>
-          }
-        </div>
-      </section>
+      @if (recent().length) {
+        <section class="card recent-card" aria-labelledby="recent-days-title">
+          <div class="section-heading"><h2 id="recent-days-title">Recent daily scores</h2></div>
+          <div class="recent-table" role="table" aria-label="Recent scored days">
+            <div class="table-row header" role="row"><span role="columnheader">Date</span><span role="columnheader">Score source</span><span role="columnheader">Steps</span><span role="columnheader">Run</span><span role="columnheader">Bike</span><span role="columnheader">Points</span></div>
+            @for (row of recent(); track row.metric_date) {
+              <button type="button" class="table-row" role="row" (click)="selectDay(row)">
+                <span role="cell">{{ formatDate(row.metric_date) }}</span><span role="cell"><small class="status" [attr.data-status]="row.score_status">{{ status(row.score_status) }}</small></span><span role="cell">{{ number(row.steps) }}</span><span role="cell">{{ distance(row.run_m) }}</span><span role="cell">{{ distance(row.bike_m) }}</span><strong role="cell">{{ number(row.total_points) }}</strong>
+              </button>
+            }
+          </div>
+        </section>
+      }
     }
 
     <sportos-daily-quick-sheet
@@ -92,7 +99,8 @@ type OverviewState = 'loading' | 'loaded' | 'empty' | 'error';
     .overview-heading, .section-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; }
     .overview-heading { margin: 6px 0 22px; }
     sportos-sync-everything-control { display: block; margin-bottom: 22px; }
-    .page-kicker { color: var(--link); font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+    .averages-title { margin-bottom: 12px; }
+    .average-coverage { margin-top: 8px; font-size: 12px; }
     h1 { margin: 5px 0; font-size: clamp(28px, 3vw, 40px); letter-spacing: -.035em; }
     h2 { margin: 5px 0 0; font-size: 20px; }
     p { margin: 0; color: var(--text-muted); }
@@ -105,7 +113,7 @@ type OverviewState = 'loading' | 'loaded' | 'empty' | 'error';
     .hero-score { background: linear-gradient(135deg, #234fc8, #183788); }
     .hero-score strong { color: var(--on-primary); font-size: 42px; }
     .summary-grid small { color: var(--text-muted); font-size: 11px; }
-    .summary-grid .hero-score span, .summary-grid .hero-score small { color: #dce6ff; }
+    .summary-grid .hero-score span { color: #dce6ff; }
     .recent-card { margin-top: 16px; overflow: hidden; }
     .section-heading { align-items: end; margin-bottom: 14px; }
     .section-heading a { color: var(--link); font-size: 12px; font-weight: 750; text-decoration: none; }
@@ -127,7 +135,7 @@ type OverviewState = 'loading' | 'loaded' | 'empty' | 'error';
       .overview-actions :is(a, button) { display: inline-flex; align-items: center; min-height: 44px; white-space: normal; }
       .section-heading { flex-wrap: wrap; gap: 6px 14px; }
     }
-    @media (max-width: 680px) { .overview-heading { display: grid; }.summary-grid { grid-template-columns: 1fr; }.sport-grid { grid-template-columns: 1fr; }.sport-tile { padding: 16px; }.table-row { grid-template-columns: 1.2fr 1fr 1fr; min-width: 0; padding: 10px; gap: 8px; }.table-row > :nth-child(2), .table-row > :nth-child(4), .table-row > :nth-child(5) { display: none; } }
+    @media (max-width: 680px) { .overview-heading { display: grid; }.summary-grid { grid-template-columns: 1fr; }.sport-grid { grid-template-columns: 1fr; }.sport-tile { grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 2px 12px; padding: 12px; } .sport-tile small { grid-column: 1 / -1; }.table-row { grid-template-columns: 1.2fr 1fr 1fr; min-width: 0; padding: 10px; gap: 8px; }.table-row > :nth-child(2), .table-row > :nth-child(4), .table-row > :nth-child(5) { display: none; } }
   `],
 })
 export class OverviewPageComponent implements OnInit, OnDestroy {
@@ -139,7 +147,7 @@ export class OverviewPageComponent implements OnInit, OnDestroy {
   readonly range = boundedAllTimeRange(localCalendarDate(), 30);
   readonly week = boundedAllTimeRange(this.range.to, 7);
   readonly averages = computed(() => homeAverages(this.rows(), this.range.from, this.range.to));
-  readonly sports = [{ type: 'run' as const, label: 'Running' }, { type: 'bike' as const, label: 'Cycling' }, { type: 'swim' as const, label: 'Swimming' }];
+  readonly sports = [{ type: 'run' as const, label: 'Running', singular: 'run', plural: 'runs' }, { type: 'bike' as const, label: 'Cycling', singular: 'ride', plural: 'rides' }, { type: 'swim' as const, label: 'Swimming', singular: 'swim', plural: 'swims' }];
   readonly activities = signal<HomeActivities | null>(null);
   readonly sportData = signal<Partial<Record<'run' | 'bike' | 'swim', HomeActivities>>>({});
   readonly activityLoading = signal(true);
@@ -188,7 +196,9 @@ export class OverviewPageComponent implements OnInit, OnDestroy {
       error: () => { this.activityError.set(true); done(); }, complete: done,
     }));
   }
-  optionalDistance(value: number | null): string { return value === null || !Number.isFinite(value) ? '—' : this.distance(value); }
+  activityCount(count: number, sport: (typeof this.sports)[number]): string {
+    return `${this.number(count)} ${count === 1 ? sport.singular : sport.plural}`;
+  }
 
   selectDay(row: DailySummaryRow): void { this.selectedDate.set(row.metric_date); this.loadBreakdown(row.metric_date); }
   retryBreakdown(): void { const date = this.selectedDate(); if (date) this.loadBreakdown(date); }
@@ -212,9 +222,9 @@ export class OverviewPageComponent implements OnInit, OnDestroy {
   }
 
   private describe(error: unknown): string {
-    if (!(error instanceof HttpErrorResponse)) return 'The SportOS API request failed.';
+    if (!(error instanceof HttpErrorResponse)) return 'Something went wrong. Try again.';
     const body = error.error && typeof error.error === 'object' ? error.error as ApiErrorBody : null;
-    if (error.status === 0) return 'The SportOS API is unavailable. Check that the local API is running.';
-    return body?.message || `The SportOS API request failed with HTTP ${error.status}.`;
+    if (error.status === 0) return 'Couldn’t connect to SportOS. Try again.';
+    return body?.message || 'Couldn’t load your data. Try again.';
   }
 }

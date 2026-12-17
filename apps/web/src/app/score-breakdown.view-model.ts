@@ -55,9 +55,9 @@ export function scoreStatusLabel(status: DailyScoreBreakdown['scoreStatus']): st
 }
 
 export function scoreAuthorityNote(status: DailyScoreBreakdown['scoreStatus']): string {
-  if (status === 'imported') return 'Imported ledger is authoritative';
-  if (status === 'manual') return 'Saved manual facts are authoritative';
-  return 'Calculated from canonical activities';
+  if (status === 'imported') return 'This score comes from your spreadsheet.';
+  if (status === 'manual') return 'This score uses your saved edits.';
+  return 'SportOS calculated this score.';
 }
 
 export function formatNumber(value: number): string {

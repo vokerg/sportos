@@ -88,6 +88,21 @@ describe('MonthlyStatsPageComponent', () => {
     expect(component.cellBackground(february, 'run', 'total')).toBe('rgba(116, 168, 132, 0.54)');
   });
 
+  it('selects phone columns without changing the report and falls back when a metric is removed', () => {
+    const component = createComponent({} as DynamicsApiService, {} as ActivatedRoute, {} as Router);
+    component.data.set(response);
+    expect(component.phoneLedgerColumns().map(column => column.key)).toEqual(['bike', 'run', 'swim']);
+    component.setPhoneLedgerMetric('score');
+    expect(component.phoneLedgerColumns().map(column => column.key)).toEqual(['score']);
+    component.setPhoneLedgerMetric('days');
+    expect(component.phoneLedgerColumns()).toEqual([]);
+    component.setPhoneSummaryMetric('run');
+    expect(component.phoneSummaryMetric()).toBe('run');
+    component.data.set({ ...response, metrics: ['score'] });
+    expect(component.phoneSummaryMetric()).toBe('score');
+    expect(component.selectedMetrics()).toEqual(['score', 'steps', 'run']);
+  });
+
   it('builds an Excel-style year hierarchy from monthly buckets', () => {
     const january = {
       ...response.monthly[0]!,

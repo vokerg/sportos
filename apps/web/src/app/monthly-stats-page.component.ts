@@ -59,12 +59,12 @@ const MONTHLY_CELL_RGB: Record<DynamicsMetric, string> = {
   template: `
     <a class="stats-back-link" routerLink="/stats">← Stats</a>
     <section class="dynamics-heading" aria-labelledby="monthly-stats-title">
-      <div><span class="page-kicker">Monthly Stats</span><h1 id="monthly-stats-title">Training by month</h1><p>Monthly totals, recorded-day averages, and selectable bucket trends from canonical SportOS facts.</p></div>
+      <h1 id="monthly-stats-title">Monthly stats</h1>
     </section>
 
     <section class="card controls" aria-label="Monthly statistics controls">
       <div class="filter-bar">
-        <label>Quick range
+        <label>Date range
           <select [value]="quickRange()" (change)="setQuickRange(inputValue($event))">
             <option value="custom">Custom range</option>
             <option value="1m">1 month</option>
@@ -78,19 +78,19 @@ const MONTHLY_CELL_RGB: Record<DynamicsMetric, string> = {
         </label>
         <label>From <input type="date" [value]="from()" (input)="setFrom(inputValue($event))"></label>
         <label>To <input type="date" [value]="to()" (input)="setTo(inputValue($event))"></label>
-        <label>Chart grain
+        <label>Group chart by
           <select [value]="granularity()" (change)="setGranularity(inputValue($event))">
             <option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option>
           </select>
         </label>
         <label>Measure
           <select [value]="measure()" (change)="setMeasure(inputValue($event))">
-            <option value="total">Bucket total</option><option value="recordedDayAverage">Recorded-day average</option>
+            <option value="total">Total</option><option value="recordedDayAverage">Average per recorded day</option>
           </select>
         </label>
         <label>Scale
           <select [value]="mode()" (change)="setMode(inputValue($event))">
-            <option value="absolute">Absolute</option><option value="indexed">Indexed comparison</option>
+            <option value="absolute">Absolute</option><option value="indexed">Compare trends</option>
           </select>
         </label>
         <button type="button" (click)="apply()" [disabled]="state() === 'loading'">Apply</button>
@@ -105,7 +105,7 @@ const MONTHLY_CELL_RGB: Record<DynamicsMetric, string> = {
         </div>
       </fieldset>
       @if (selectionMessage()) { <p class="selection-message" role="alert">{{ selectionMessage() }}</p> }
-      <p class="semantics">Missing dates remain missing. Averages use recorded days only; coverage shows recorded versus calendar days. Indexed mode sets each metric's first non-zero value to 100.</p>
+      <details class="semantics"><summary>How the numbers are calculated</summary><p>Averages skip days without data. Days recorded compares days with data to days in the selected period. To compare trends, each metric starts at 100 at its first non-zero value.</p></details>
     </section>
 
     @if (state() === 'loading') {
@@ -113,12 +113,12 @@ const MONTHLY_CELL_RGB: Record<DynamicsMetric, string> = {
     } @else if (state() === 'error') {
       <section class="card state-card error" role="alert"><p>{{ errorMessage() }}</p><button type="button" (click)="load()">Retry</button></section>
     } @else if (state() === 'empty') {
-      <section class="card state-card"><h2>No recorded days</h2><p>No canonical daily facts exist in this range.</p></section>
+      <section class="card state-card"><h2>No data for these dates</h2></section>
     } @else {
       @if (data(); as current) {
         <section class="card chart-card" aria-labelledby="trend-title">
-        <div class="section-title"><div><span class="page-kicker">Trend</span><h2 id="trend-title">Selected metrics</h2></div><span>{{ current.range.from }} → {{ current.range.to }}</span></div>
-        @if (mode() === 'absolute' && hasMixedUnits()) { <p class="axis-note">Choose indexed comparison to compare shapes across unlike units.</p> }
+        <div class="section-title"><h2 id="trend-title">Trends</h2><span>{{ current.range.from }} → {{ current.range.to }}</span></div>
+        @if (mode() === 'absolute' && hasMixedUnits()) { <p class="axis-note">Use Compare trends to compare metrics with different units.</p> }
         @if (phoneCharts().length > 1) {
           <div class="phone-charts">
             @for (chart of phoneCharts(); track chart.metric) {
@@ -135,50 +135,100 @@ const MONTHLY_CELL_RGB: Record<DynamicsMetric, string> = {
         </section>
 
         <section class="card table-card" aria-labelledby="monthly-title">
-        <div class="section-title"><div><span class="page-kicker">Monthly ledger</span><h2 id="monthly-title">Year and month score ledger</h2><p class="table-description">The Excel-style hierarchy combines canonical distances in kilometres with authoritative score components in points. Sum is the official daily score total.</p></div></div>
-        <div class="table-scroll" tabindex="0" role="region" aria-labelledby="monthly-title">
-          <table class="ledger-table">
-            <thead><tr><th>Date - Year</th><th>Date - Month</th><th>Coverage</th>@for (column of monthlyLedgerColumns; track column.key) { <th>{{ column.label }}</th> }</tr></thead>
-            <tbody>
-              @for (year of monthlyLedger(); track year.year) {
-                @if (isYearExpanded(year.year)) {
-                  @for (bucket of year.months; track bucket.key; let first = $first) {
-                    <tr class="month-row">
-                      <td class="year-cell">@if (first) { <button type="button" class="tree-toggle" [attr.aria-label]="'Collapse ' + year.year" [attr.aria-expanded]="true" (click)="toggleYear(year.year)"><span aria-hidden="true">−</span>{{ year.year }}</button> }</td>
-                      <th scope="row" class="month-cell">{{ monthLabel(bucket.key) }} @if (bucket.partial) { <span class="partial">Partial</span> }</th>
-                      <td class="coverage">{{ coverage(bucket.recordedDays, bucket.calendarDays) }}</td>
-                      @for (column of monthlyLedgerColumns; track column.key) { <td [class]="column.key" [style.background-color]="ledgerCellBackground(bucket, column.key)">{{ ledgerValue(bucket, column.key) }}</td> }
-                    </tr>
-                  }
-                  <tr class="year-total">
-                    <th scope="row" colspan="2"><button type="button" class="tree-toggle" [attr.aria-label]="'Collapse ' + year.year" [attr.aria-expanded]="true" (click)="toggleYear(year.year)"><span aria-hidden="true">−</span>Total ({{ year.year }})</button></th>
-                    <td class="coverage">{{ coverage(year.recordedDays, year.calendarDays) }}</td>
-                    @for (column of monthlyLedgerColumns; track column.key) { <td [class]="column.key">{{ ledgerValue(year, column.key) }}</td> }
-                  </tr>
-                } @else {
-                  <tr class="year-total collapsed">
-                    <th scope="row" colspan="2"><button type="button" class="tree-toggle" [attr.aria-label]="'Expand ' + year.year" [attr.aria-expanded]="false" (click)="toggleYear(year.year)"><span aria-hidden="true">+</span>Total ({{ year.year }})</button></th>
-                    <td class="coverage">{{ coverage(year.recordedDays, year.calendarDays) }}</td>
-                    @for (column of monthlyLedgerColumns; track column.key) { <td [class]="column.key">{{ ledgerValue(year, column.key) }}</td> }
-                  </tr>
+        <h2 id="monthly-title">Year and month totals</h2>
+        @if (isPhone()) {
+          <label class="table-metric">Show
+            <select [value]="phoneLedgerMetric()" (change)="setPhoneLedgerMetric(inputValue($event))">
+              <option value="distance">Distances (km)</option>
+              <option value="days">Days recorded</option>
+              @for (column of monthlyLedgerColumns; track column.key) {
+                @if (column.key !== 'bike' && column.key !== 'run' && column.key !== 'swim') {
+                  <option [value]="column.key">{{ column.label }}</option>
                 }
               }
-            </tbody>
+            </select>
+          </label>
+          <table class="phone-table" aria-labelledby="monthly-title">
+            <thead><tr>
+              <th scope="col">Month</th>
+              @if (phoneLedgerMetric() === 'days') { <th scope="col">Days recorded</th> }
+              @else { @for (column of phoneLedgerColumns(); track column.key) { <th scope="col">{{ column.label }}</th> } }
+            </tr></thead>
+            @for (year of monthlyLedger(); track year.year) {
+              <tbody>
+                <tr class="year-total">
+                  <th scope="row">
+                    <button type="button" class="tree-toggle" [attr.aria-expanded]="isYearExpanded(year.year)"
+                      [attr.aria-label]="(isYearExpanded(year.year) ? 'Collapse ' : 'Expand ') + year.year" (click)="toggleYear(year.year)">
+                      <span aria-hidden="true">{{ isYearExpanded(year.year) ? '−' : '+' }}</span>{{ year.year }}
+                    </button>
+                  </th>
+                  @if (phoneLedgerMetric() === 'days') { <td>{{ coverage(year.recordedDays, year.calendarDays) }}</td> }
+                  @else { @for (column of phoneLedgerColumns(); track column.key) { <td>{{ ledgerValue(year, column.key) }}</td> } }
+                </tr>
+                @if (isYearExpanded(year.year)) {
+                  @for (bucket of year.months; track bucket.key) {
+                    <tr>
+                      <th scope="row">{{ monthLabel(bucket.key) }} @if (bucket.partial) { <small>Partial</small> }</th>
+                      @if (phoneLedgerMetric() === 'days') { <td>{{ coverage(bucket.recordedDays, bucket.calendarDays) }}</td> }
+                      @else { @for (column of phoneLedgerColumns(); track column.key) {
+                        <td [style.background-color]="ledgerCellBackground(bucket, column.key)">{{ ledgerValue(bucket, column.key) }}</td>
+                      } }
+                    </tr>
+                  }
+                }
+              </tbody>
+            }
           </table>
-        </div>
+        } @else {
+          <div class="table-scroll" tabindex="0" role="region" aria-labelledby="monthly-title">
+            <table class="ledger-table">
+              <thead><tr><th>Year</th><th>Month</th><th>Days recorded</th>@for (column of monthlyLedgerColumns; track column.key) { <th>{{ column.label }}</th> }</tr></thead>
+              <tbody>
+                @for (year of monthlyLedger(); track year.year) {
+                  @if (isYearExpanded(year.year)) {
+                    @for (bucket of year.months; track bucket.key; let first = $first) {
+                      <tr class="month-row">
+                        <td class="year-cell">@if (first) { <button type="button" class="tree-toggle" [attr.aria-label]="'Collapse ' + year.year" [attr.aria-expanded]="true" (click)="toggleYear(year.year)"><span aria-hidden="true">−</span>{{ year.year }}</button> }</td>
+                        <th scope="row" class="month-cell">{{ monthLabel(bucket.key) }} @if (bucket.partial) { <span class="partial">Partial</span> }</th>
+                        <td class="coverage">{{ coverage(bucket.recordedDays, bucket.calendarDays) }}</td>
+                        @for (column of monthlyLedgerColumns; track column.key) { <td [class]="column.key" [style.background-color]="ledgerCellBackground(bucket, column.key)">{{ ledgerValue(bucket, column.key) }}</td> }
+                      </tr>
+                    }
+                    <tr class="year-total">
+                      <th scope="row" colspan="2"><button type="button" class="tree-toggle" [attr.aria-label]="'Collapse ' + year.year" [attr.aria-expanded]="true" (click)="toggleYear(year.year)"><span aria-hidden="true">−</span>Total ({{ year.year }})</button></th>
+                      <td class="coverage">{{ coverage(year.recordedDays, year.calendarDays) }}</td>
+                      @for (column of monthlyLedgerColumns; track column.key) { <td [class]="column.key">{{ ledgerValue(year, column.key) }}</td> }
+                    </tr>
+                  } @else {
+                    <tr class="year-total collapsed">
+                      <th scope="row" colspan="2"><button type="button" class="tree-toggle" [attr.aria-label]="'Expand ' + year.year" [attr.aria-expanded]="false" (click)="toggleYear(year.year)"><span aria-hidden="true">+</span>Total ({{ year.year }})</button></th>
+                      <td class="coverage">{{ coverage(year.recordedDays, year.calendarDays) }}</td>
+                      @for (column of monthlyLedgerColumns; track column.key) { <td [class]="column.key">{{ ledgerValue(year, column.key) }}</td> }
+                    </tr>
+                  }
+                }
+              </tbody>
+            </table>
+          </div>
+        }
         </section>
 
         <section class="card table-card" aria-labelledby="monthly-summary-title">
-        <div class="section-title"><div><span class="page-kicker">Monthly dynamics</span><h2 id="monthly-summary-title">Totals and recorded-day averages</h2></div></div>
-        <div class="table-scroll" tabindex="0" role="region" aria-labelledby="monthly-summary-title">
-          <table>
-            <thead><tr><th>Month</th><th>Coverage</th>@for (metric of current.metrics; track metric) { <th>{{ labels[metric] }} total</th><th>{{ labels[metric] }} avg/day</th> }</tr></thead>
+        <h2 id="monthly-summary-title">Monthly totals and averages</h2>
+        @if (isPhone()) {
+          <label class="table-metric">Show
+            <select [value]="phoneSummaryMetric()" (change)="setPhoneSummaryMetric(inputValue($event))">
+              @for (metric of current.metrics; track metric) { <option [value]="metric">{{ labels[metric] }}</option> }
+            </select>
+          </label>
+          <table class="phone-table" aria-labelledby="monthly-summary-title">
+            <thead><tr><th scope="col">Month</th><th scope="col">Total</th><th scope="col">Avg / day</th></tr></thead>
             <tbody>
               @for (bucket of current.monthly; track bucket.key) {
                 <tr>
-                  <th scope="row">{{ bucket.key }} @if (bucket.partial) { <span class="partial">Partial</span> }</th>
-                  <td>{{ bucket.recordedDays }} / {{ bucket.calendarDays }}</td>
-                  @for (metric of current.metrics; track metric) {
+                  <th scope="row">{{ monthLabel(bucket.key) }} {{ bucket.key.slice(0,4) }} @if (bucket.partial) { <small>Partial</small> }</th>
+                  @if (phoneSummaryMetric(); as metric) {
                     <td [style.background-color]="cellBackground(bucket, metric, 'total')">{{ value(bucket, metric, 'total') }}</td>
                     <td [style.background-color]="cellBackground(bucket, metric, 'recordedDayAverage')">{{ value(bucket, metric, 'recordedDayAverage') }}</td>
                   }
@@ -186,18 +236,47 @@ const MONTHLY_CELL_RGB: Record<DynamicsMetric, string> = {
               }
             </tbody>
           </table>
-        </div>
+          <p class="average-note">Averages use days with data.</p>
+        } @else {
+          <div class="table-scroll" tabindex="0" role="region" aria-labelledby="monthly-summary-title">
+            <table>
+              <thead><tr><th>Month</th><th>Days recorded</th>@for (metric of current.metrics; track metric) { <th>{{ labels[metric] }} total</th><th>{{ labels[metric] }} avg/day</th> }</tr></thead>
+              <tbody>
+                @for (bucket of current.monthly; track bucket.key) {
+                  <tr>
+                    <th scope="row">{{ bucket.key }} @if (bucket.partial) { <span class="partial">Partial</span> }</th>
+                    <td>{{ bucket.recordedDays }} / {{ bucket.calendarDays }}</td>
+                    @for (metric of current.metrics; track metric) {
+                      <td [style.background-color]="cellBackground(bucket, metric, 'total')">{{ value(bucket, metric, 'total') }}</td>
+                      <td [style.background-color]="cellBackground(bucket, metric, 'recordedDayAverage')">{{ value(bucket, metric, 'recordedDayAverage') }}</td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
         </section>
       }
     }
   `,
   styles: [`
     .stats-back-link { display: inline-block; margin-bottom: 12px; color: var(--link); font-size: 13px; font-weight: 700; }
-    .dynamics-heading { margin: 6px 0 22px; }.dynamics-heading h1 { margin: 5px 0; font-size: clamp(28px, 3vw, 40px); letter-spacing: -.035em; }.dynamics-heading p, .semantics, .axis-note, .section-title > span, .table-description { margin: 0; color: var(--text-muted); }
-    .page-kicker { color: var(--link); font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+    .dynamics-heading { margin: 6px 0 22px; }.dynamics-heading h1 { margin: 5px 0; font-size: clamp(28px, 3vw, 40px); letter-spacing: -.035em; }.semantics, .axis-note, .section-title > span { margin: 0; color: var(--text-muted); }
+    .table-card > h2 { margin: 0; }
+    .table-metric { display: flex; align-items: center; gap: 8px; margin: 12px 0; font-size: 13px; }
+    .table-metric select { min-width: 0; min-height: 44px; flex: 1; padding: 6px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; }
+    .phone-table { table-layout: fixed; white-space: normal; font-size: 13px; font-variant-numeric: tabular-nums; }
+    .phone-table :is(th, td) { padding: 8px 4px; overflow-wrap: anywhere; }
+    .phone-table thead th { position: static; letter-spacing: 0; text-transform: none; font-size: 11px; }
+    .phone-table th:first-child { width: 30%; }
+    .phone-table .tree-toggle { min-height: 44px; font-weight: 750; }
+    .phone-table small { display: block; color: var(--text-muted); font-weight: 400; }
+    .average-note { margin: 8px 0 0; color: var(--text-muted); font-size: 12px; }
+    .semantics summary { cursor: pointer; }
     .controls { display: grid; gap: 12px; margin-bottom: 16px; }.controls .filter-bar { margin: 0; } fieldset { min-width: 0; margin: 0; padding: 12px; border: 1px solid var(--border-accent); border-radius: 12px; } legend { padding: 0 6px; color: var(--text-secondary); font-size: 12px; font-weight: 750; }
     .metric-picker { display: flex; flex-wrap: wrap; gap: 8px 18px; }.metric-picker label { display: flex; align-items: center; gap: 6px; }.metric-picker input { min-width: auto; }.semantics, .axis-note, .selection-message { font-size: 12px; }.selection-message { margin: 0; color: var(--danger); }
-    .chart-card, .table-card { margin-bottom: 16px; }.section-title { display: flex; justify-content: space-between; align-items: end; gap: 16px; }.section-title h2 { margin: 4px 0 0; }.table-description { margin-top: 6px; font-size: 12px; }.dynamics-chart { width: 100%; height: min(52vh, 620px); min-height: 400px; }.axis-note { margin-top: 8px; }
+    .chart-card, .table-card { margin-bottom: 16px; }.section-title { display: flex; justify-content: space-between; align-items: end; gap: 16px; }.section-title h2 { margin: 4px 0 0; }.dynamics-chart { width: 100%; height: min(52vh, 620px); min-height: 400px; }.axis-note { margin-top: 8px; }
     .table-scroll { margin-top: 14px; min-height: 520px; max-height: 760px; overflow: auto; border: 1px solid var(--border); border-radius: 12px; } table { width: 100%; border-collapse: collapse; white-space: nowrap; } th, td { padding: 11px 12px; border-bottom: 1px solid var(--border); text-align: right; } th:first-child, td:first-child { text-align: left; } thead th { position: sticky; top: 0; background: var(--accent-surface); color: var(--text-muted); font-size: 10px; letter-spacing: .04em; text-transform: uppercase; }.ledger-table thead th:nth-child(n+4) { min-width: 78px; }.month-row .year-cell { width: 116px; }.month-cell { color: var(--text-secondary); font-weight: 650; text-align: left; }.coverage { color: var(--text-muted); font-size: 12px; }.tree-toggle { display: inline-flex; align-items: center; gap: 7px; border: 0; padding: 0; background: transparent; color: var(--text); font: inherit; cursor: pointer; }.tree-toggle span { display: inline-grid; width: 17px; height: 17px; place-items: center; border: 1px solid var(--border); border-radius: 4px; color: var(--link); font-weight: 800; line-height: 1; }.year-total th, .year-total td { background: var(--accent-surface); font-weight: 750; border-bottom-color: var(--border-accent); }.year-total.collapsed th, .year-total.collapsed td { background: var(--accent-surface); }.partial { margin-left: 5px; padding: 3px 6px; border-radius: 999px; background: var(--warning-surface); color: var(--warning); font-size: 9px; text-transform: uppercase; }.state-card { display: grid; gap: 12px; justify-items: start; }.state-card.error { color: var(--danger); }
     @media (max-width: 760px) {
       .phone-charts { display: grid; gap: 16px; margin-top: 14px; }
@@ -232,7 +311,7 @@ export class MonthlyStatsPageComponent implements OnInit, OnDestroy {
   readonly data = signal<DynamicsResponse | null>(null);
   readonly chartOptions = computed(() => dynamicsChartOptions(this.data(), this.measure(), this.mode(), this.selectedMetrics()));
   private readonly phoneLayout = inject(DOCUMENT, { optional: true })?.defaultView?.matchMedia?.('(max-width: 760px)');
-  private readonly isPhone = signal(this.phoneLayout?.matches ?? false);
+  readonly isPhone = signal(this.phoneLayout?.matches ?? false);
   readonly phoneCharts = computed(() => {
     const data = this.data();
     if (!data || !this.isPhone() || this.mode() !== 'absolute') return [];
@@ -242,6 +321,30 @@ export class MonthlyStatsPageComponent implements OnInit, OnDestroy {
     }));
   });
   readonly monthlyLedgerColumns = MONTHLY_LEDGER_COLUMNS;
+  readonly phoneLedgerMetric = signal<'distance' | 'days' | MonthlyLedgerColumn>('distance');
+  readonly phoneLedgerColumns = computed(() => {
+    const mode = this.phoneLedgerMetric();
+    return this.monthlyLedgerColumns.filter(({ key }) => mode === 'distance' ? key === 'bike' || key === 'run' || key === 'swim' : key === mode);
+  });
+  private readonly requestedPhoneSummaryMetric = signal<DynamicsMetric | null>(null);
+  readonly phoneSummaryMetric = computed(() => {
+    const metrics = this.data()?.metrics ?? [];
+    const requested = this.requestedPhoneSummaryMetric();
+    return requested && metrics.includes(requested) ? requested : metrics[0] ?? null;
+  });
+
+  setPhoneLedgerMetric(value: string) {
+    if (value === 'distance' || value === 'days') this.phoneLedgerMetric.set(value);
+    else {
+      const column = this.monthlyLedgerColumns.find(({ key }) => key === value);
+      if (column) this.phoneLedgerMetric.set(column.key);
+    }
+  }
+
+  setPhoneSummaryMetric(value: string) {
+    const metric = this.data()?.metrics.find(key => key === value);
+    if (metric) this.requestedPhoneSummaryMetric.set(metric);
+  }
   readonly monthlyLedger = computed(() => buildMonthlyLedger(this.data()?.monthly ?? []));
   readonly expandedYears = signal<Set<string>>(new Set());
   private readonly monthlyMetricRanges = computed(() => {

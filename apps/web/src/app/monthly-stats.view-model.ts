@@ -22,11 +22,11 @@ export const DYNAMICS_LABELS: Record<DynamicsMetric, string> = {
 export const MONTHLY_LEDGER_COLUMNS = [
   { key: 'bike', label: 'Bike (km)' },
   { key: 'run', label: 'Run (km)' },
-  { key: 'swim', label: 'SwimT (km)' },
-  { key: 'workout', label: 'Woth (pts)' },
-  { key: 'steps', label: 'stepsT (pts)' },
-  { key: 'bonus', label: 'Power (pts)' },
-  { key: 'score', label: 'Sum (pts)' },
+  { key: 'swim', label: 'Swim (km)' },
+  { key: 'workout', label: 'Workout (pts)' },
+  { key: 'steps', label: 'Steps (pts)' },
+  { key: 'bonus', label: 'Bonus (pts)' },
+  { key: 'score', label: 'Total points' },
 ] as const satisfies ReadonlyArray<{ key: ScoreContributionCategory | 'score'; label: string }>;
 
 export type MonthlyLedgerColumn = typeof MONTHLY_LEDGER_COLUMNS[number]['key'];
