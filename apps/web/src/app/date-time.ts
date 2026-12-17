@@ -1,50 +1,37 @@
-const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
-const ISO_TIMESTAMP_IN_TEXT_PATTERN = /\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z\b/g;
-const ISO_DATE_IN_TEXT_PATTERN = /\b\d{4}-\d{2}-\d{2}\b/g;
-
-const DATE_FORMATTER = new Intl.DateTimeFormat(undefined, {
-  dateStyle: 'medium',
-  timeZone: 'UTC',
-});
-
-const DATE_TIME_FORMATTER = new Intl.DateTimeFormat(undefined, {
-  dateStyle: 'medium',
-  timeStyle: 'medium',
-});
-
-/**
- * Formats an API calendar date for display without changing the ISO value
- * used by inputs, requests, sorting, or exports.
- */
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const TIMESTAMP_IN_TEXT = /\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z\b|[+-]\d{2}:\d{2}\b)/g;
+const DATE_IN_TEXT = /\b\d{4}-\d{2}-\d{2}\b/g;
+const DATE_PARTS = { day: '2-digit', month: '2-digit', year: 'numeric' } as const;
+const LOCAL_DATE = new Intl.DateTimeFormat('en-GB', DATE_PARTS);
+function dateParts(date: Date, zone?: string): string {
+  const format = zone ? new Intl.DateTimeFormat('en-GB', {...DATE_PARTS, timeZone: zone}) : LOCAL_DATE;
+  const parts = format.formatToParts(date);
+  return ['day', 'month', 'year'].map(kind =>
+    (parts.find(part => part.type === kind)?.value ?? '').padStart(kind === 'year' ? 4 : 2, '0')).join('-');
+}
+/** Calendar dates retain their day regardless of the viewer's time zone. */
 export function formatDate(value: string | null | undefined, fallback = 'Not available'): string {
-  if (value === null || value === undefined || value.trim() === '') return fallback;
-  const date = parseDate(value);
-  return date === null ? value : DATE_FORMATTER.format(date);
+  if (!value?.trim()) return fallback;
+  const day = value.trim(), parsed = new Date(day);
+  if (!Number.isFinite(parsed.valueOf())) return value;
+  return ISO_DATE.test(day)
+    ? parsed.toISOString().slice(0, 10) === day ? day.split('-').reverse().join('-') : value
+    : dateParts(parsed);
 }
-
-/**
- * Formats an API timestamp in the browser's local timezone and locale.
- * Milliseconds and the transport timezone marker are intentionally omitted.
- */
-export function formatDateTime(value: string | null | undefined, fallback = 'Not available'): string {
-  if (value === null || value === undefined || value.trim() === '') return fallback;
-  const normalized = value.trim();
-  const date = parseDate(normalized);
-  if (date === null) return value;
-  return ISO_DATE_PATTERN.test(normalized) ? DATE_FORMATTER.format(date) : DATE_TIME_FORMATTER.format(date);
+export function formatDateTime(value: string | null | undefined, fallback = 'Not available', zone?: string): string {
+  if (!value?.trim()) return fallback;
+  if (ISO_DATE.test(value.trim())) return formatDate(value, fallback);
+  const instant = new Date(value);
+  if (!Number.isFinite(instant.valueOf())) return value;
+  try {
+    return `${dateParts(instant, zone)}, ${instant.toLocaleTimeString(undefined, {timeStyle:'medium',timeZone:zone})}`;
+  } catch { return value; }
 }
-
-/** Formats ISO dates and timestamps embedded in user-facing text. */
+export function formatTime(value: string | null | undefined): string {
+  if (!value?.trim()) return '';
+  const instant = new Date(value);
+  return Number.isFinite(instant.valueOf()) ? instant.toLocaleTimeString(undefined, {timeStyle:'medium'}) : '';
+}
 export function formatDateText(value: string): string {
-  return value
-    .replace(ISO_TIMESTAMP_IN_TEXT_PATTERN, (match) => formatDateTime(match))
-    .replace(ISO_DATE_IN_TEXT_PATTERN, (match) => formatDate(match));
-}
-
-function parseDate(value: string): Date | null {
-  const candidate = ISO_DATE_PATTERN.test(value)
-    ? `${value}T00:00:00.000Z`
-    : value;
-  const date = new Date(candidate);
-  return Number.isNaN(date.valueOf()) ? null : date;
+  return value.replace(TIMESTAMP_IN_TEXT, item => formatDateTime(item)).replace(DATE_IN_TEXT, item => formatDate(item));
 }

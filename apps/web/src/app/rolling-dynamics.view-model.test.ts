@@ -67,16 +67,16 @@ describe('rolling dynamics view model', () => {
       for (const metric of DYNAMICS_METRICS) {
         for (const measure of ['total', 'recordedDayAverage', 'activeDays'] as const) {
           const options = rollingDynamicsChartOptions({ ...data, metric }, measure) as Record<string, any>;
-          expect(options.xAxis.data).toEqual(['2026-01-30', '2026-01-31 (Incomplete)']);
+          expect(options.xAxis.data).toEqual(['30-01-2026', '31-01-2026 (Incomplete)']);
           expect(options.xAxis.axisLabel).toMatchObject({ showMaxLabel: true, alignMaxLabel: 'right' });
-          expect(options.xAxis.axisLabel.formatter(options.xAxis.data.at(-1))).toBe('2026-01-31\nIncomplete');
+          expect(options.xAxis.axisLabel.formatter(options.xAxis.data.at(-1))).toBe('31-01-2026\nIncomplete');
           expect(options.series).toHaveLength(ROLLING_WINDOWS.length);
           expect(options.series.every((series: any) => series.data.length === 2)).toBe(true);
         }
       }
       for (const window of ROLLING_WINDOWS) {
         const options = scoreContributionChartOptions(data, window) as Record<string, any>;
-        expect(options.xAxis.data).toEqual(['2026-01-30', '2026-01-31 (Incomplete)']);
+        expect(options.xAxis.data).toEqual(['30-01-2026', '31-01-2026 (Incomplete)']);
         expect(options.xAxis.axisLabel).toMatchObject({ showMaxLabel: true, alignMaxLabel: 'right' });
         expect(options.series.map((series: any) => series.data)).toEqual([[10, 8], [2, 3]]);
       }
@@ -85,16 +85,16 @@ describe('rolling dynamics view model', () => {
       expect(data.points).toHaveLength(3);
       expect(response.points).toHaveLength(2);
       const todayOnly = { ...data, points: data.points.slice(1, 2) };
-      expect((rollingDynamicsChartOptions(todayOnly, 'total') as Record<string, any>).xAxis.data).toEqual(['2026-01-31 (Incomplete)']);
+      expect((rollingDynamicsChartOptions(todayOnly, 'total') as Record<string, any>).xAxis.data).toEqual(['31-01-2026 (Incomplete)']);
       const futureOnly = { ...data, points: data.points.slice(2) };
       expect((rollingDynamicsChartOptions(futureOnly, 'total') as Record<string, any>).xAxis.data).toEqual([]);
       const historicalOnly = { ...data, points: data.points.slice(0, 1) };
-      expect((rollingDynamicsChartOptions(historicalOnly, 'total') as Record<string, any>).xAxis.data).toEqual(['2026-01-30']);
+      expect((rollingDynamicsChartOptions(historicalOnly, 'total') as Record<string, any>).xAxis.data).toEqual(['30-01-2026']);
 
       vi.setSystemTime(new Date(2026, 1, 1, 0, 15));
-      expect((rollingDynamicsChartOptions(todayOnly, 'total') as Record<string, any>).xAxis.data).toEqual(['2026-01-31']);
+      expect((rollingDynamicsChartOptions(todayOnly, 'total') as Record<string, any>).xAxis.data).toEqual(['31-01-2026']);
       expect((scoreContributionChartOptions(data) as Record<string, any>).xAxis.data).toEqual([
-        '2026-01-30', '2026-01-31', '2026-02-01 (Incomplete)',
+        '30-01-2026', '31-01-2026', '01-02-2026 (Incomplete)',
       ]);
     } finally { vi.useRealTimers(); }
   });

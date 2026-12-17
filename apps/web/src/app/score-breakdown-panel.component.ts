@@ -37,9 +37,7 @@ import { formatScoreDate } from './score-breakdown.view-model';
       [attr.aria-labelledby]="headingId">
       <header class="panel-header">
         <div>
-          <div class="eyebrow">Day overview</div>
-          <h3 [id]="headingId">{{ date() ? 'Day · ' + formatScoreDate(date()) : 'Daily score breakdown' }}</h3>
-          <p class="panel-subtitle">Your daily totals and training.</p>
+          <h3 [id]="headingId">{{ date() ? formatScoreDate(date()) : 'Daily score breakdown' }}</h3>
         </div>
         @if (date()) {
           <button type="button" class="secondary-button" aria-label="Close score breakdown" (click)="closed.emit()">
@@ -67,7 +65,6 @@ import { formatScoreDate } from './score-breakdown.view-model';
           <span class="state-icon loading-icon" aria-hidden="true">…</span>
           <div>
             <strong>Loading score breakdown…</strong>
-            <span>Reading the saved score for {{ formatScoreDate(date()) }}.</span>
           </div>
         </div>
       } @else if (state() === 'error') {
@@ -83,8 +80,7 @@ import { formatScoreDate } from './score-breakdown.view-model';
         <div class="state-box">
           <span class="state-icon" aria-hidden="true">—</span>
           <div>
-            <strong>No score is available for this date.</strong>
-            <span>There is no saved breakdown to display.</span>
+            <strong>No score for this day yet.</strong>
           </div>
           <button type="button" (click)="requestManualEdit()">Enter facts manually</button>
         </div>

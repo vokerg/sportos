@@ -1,3 +1,4 @@
+import { formatDate } from './date-time';
 import { ColorSchemeService } from './core/theme/color-scheme.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { DOCUMENT } from '@angular/common';
@@ -117,7 +118,7 @@ const MONTHLY_CELL_RGB: Record<DynamicsMetric, string> = {
     } @else {
       @if (data(); as current) {
         <section class="card chart-card" aria-labelledby="trend-title">
-        <div class="section-title"><h2 id="trend-title">Trends</h2><span>{{ current.range.from }} → {{ current.range.to }}</span></div>
+        <div class="section-title"><h2 id="trend-title">Trends</h2><span>{{ formatDate(current.range.from) }} → {{ formatDate(current.range.to) }}</span></div>
         @if (mode() === 'absolute' && hasMixedUnits()) { <p class="axis-note">Use Compare trends to compare metrics with different units.</p> }
         @if (phoneCharts().length > 1) {
           <div class="phone-charts">
@@ -295,6 +296,8 @@ const MONTHLY_CELL_RGB: Record<DynamicsMetric, string> = {
   `],
 })
 export class MonthlyStatsPageComponent implements OnInit, OnDestroy {
+  readonly formatDate = formatDate;
+
   readonly colorScheme = inject(ColorSchemeService);
   readonly availableMetrics = DYNAMICS_METRICS;
   readonly labels = DYNAMICS_LABELS;

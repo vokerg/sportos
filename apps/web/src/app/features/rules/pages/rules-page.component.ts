@@ -1,3 +1,4 @@
+import { formatDate } from '../../../date-time';
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { Subscription } from 'rxjs';
@@ -31,7 +32,7 @@ import { localCalendarDate } from '../../../shared/util/analytics-query-state';
     } @else if (state() === 'error') {
       <div class="state-message error" role="alert">Could not load scoring rules. <button type="button" (click)="refresh()">Try again</button></div>
     } @else if (state() === 'loaded') {
-      <div class="section-heading"><h2>Current rules</h2><span>For {{ date() }}</span></div>
+      <div class="section-heading"><h2>Current rules</h2><span>For {{ formatDate(date()) }}</span></div>
       @if (!groups().length) { <p class="state-message">No scoring rules are currently in effect.</p> }
       <div class="rules-grid">
         @for (group of groups(); track group.type) {
@@ -69,7 +70,7 @@ import { localCalendarDate } from '../../../shared/util/analytics-query-state';
             <tbody>@for (rule of rules(); track rule.id) {
               <tr><td><strong>{{ rule.name }}</strong><small>{{ rule.guide.label }} · {{ rule.guide.award }}</small><code>{{ rule.code }}</code></td>
                 <td>v{{ rule.version }}</td><td><span class="version-status" [class.current]="status(rule, date()) === 'Current'">{{ status(rule, date()) }}</span></td>
-                <td class="dates">{{ rule.validFrom }} → {{ rule.validTo || 'No end date' }}</td></tr>
+                <td class="dates">{{ formatDate(rule.validFrom) }} → {{ formatDate(rule.validTo, 'No end date') }}</td></tr>
             }</tbody>
           </table></div>
         </details>
@@ -98,6 +99,8 @@ import { localCalendarDate } from '../../../shared/util/analytics-query-state';
   `],
 })
 export class RulesPageComponent implements OnInit, OnDestroy {
+  readonly formatDate = formatDate;
+
   readonly rules = signal<RuleVersion[]>([]);
   readonly date = signal(localCalendarDate());
   readonly state = signal<'loading' | 'loaded' | 'error'>('loading');

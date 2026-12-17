@@ -1,3 +1,4 @@
+import { formatDateTime } from '../../../date-time';
 import { Component, computed, input, output } from '@angular/core';
 import { availableEffort, effortDistance, effortMethod, effortProviderState, effortReason, effortStatus, effortTime, visibleEffortTargets, type RunningEfforts } from '../model/running-efforts.models';
 @Component({
@@ -26,7 +27,7 @@ import { availableEffort, effortDistance, effortMethod, effortProviderState, eff
           <p>Times exclude pauses. Estimates use the run’s average pace. Calculate efforts uses saved activity data.</p>
           @for (provider of data.providers; track provider.provider) {
             <h3>{{ provider.provider === 'strava' ? 'Strava' : 'Garmin' }} @if (providerState(provider)) { · {{ providerState(provider) }} }</h3>
-            @if (provider.state === 'current' && provider.projectedAt) { <p>Calculated {{ provider.projectedAt }} · algorithm v{{ provider.algorithmVersion }}</p> }
+            @if (provider.state === 'current' && provider.projectedAt) { <p>Calculated {{ formatDateTime(provider.projectedAt) }} · algorithm v{{ provider.algorithmVersion }}</p> }
             @for (effort of provider.efforts; track effort.targetDistanceM) {
               @if (available(provider, effort)) {
               <p>{{ distance(effort.targetDistanceM) }} · {{ status(provider, effort) }} · {{ method(effort.method) }}
@@ -45,6 +46,8 @@ import { availableEffort, effortDistance, effortMethod, effortProviderState, eff
   styles: [`:host{display:block;margin-top:16px}.heading{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}h2{margin:0;font-size:18px}p{color:var(--text-muted);font-size:13px}.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:420px}th,td{padding:12px;text-align:left;border-bottom:1px solid var(--border);vertical-align:top}th{font-size:13px}td strong{font-size:18px;margin-right:8px}.status{font-size:12px;font-weight:700;color:var(--text-secondary)}.estimated{color:var(--warning)}small{display:block;margin-top:4px;color:var(--text-muted)}.reason{font-size:11px}summary{cursor:pointer;margin-top:12px;font-size:13px;font-weight:600}button:disabled{opacity:.55}`],
 })
 export class RunningEffortsComponent {
+  readonly formatDateTime = formatDateTime;
+
   readonly data = input<RunningEfforts | null>(null); readonly loading = input(false); readonly error = input(''); readonly reprocess = output<void>();
   readonly targets = computed(() => this.data() ? visibleEffortTargets(this.data()!) : []);
   readonly available = availableEffort; readonly providerState = effortProviderState;

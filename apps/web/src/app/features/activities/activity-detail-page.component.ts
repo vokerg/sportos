@@ -1,3 +1,4 @@
+import { formatDate, formatDateTime } from '../../date-time';
 import { RunLapsComponent } from './ui/run-laps.component';
 import { ActivityTimelineComponent } from './ui/activity-timeline.component';
 import { SwimLengthsComponent } from './ui/swim-lengths.component';
@@ -24,7 +25,7 @@ import { startTime, title, displayedSubtype } from './activity.view-model';
     @else if (state() === 'missing') { <section class="card">Activity not found.</section> }
     @else { @if (activity(); as item) {
       <sportos-activity-metric-comparison [metrics]="item.metricComparisons ?? []" [sport]="item.activity_type" [activity]="item" presentation="summary">
-      <header><h1><sportos-activity-type-icon [activityType]="item.activity_type" [attr.data-sport]="item.activity_type" />{{ title(item) }} @if (displayedSubtype(item)) { <small [attr.title]="item.runClassification ? 'Run type from Garmin' : null">· {{ displayedSubtype(item) }}</small> }</h1><p>{{ item.activity_date }} @if (startTime(item.start_time)) { · {{ startTime(item.start_time) }} } · {{ item.source.replaceAll('_', ' ') }}</p>
+      <header><h1><sportos-activity-type-icon [activityType]="item.activity_type" [attr.data-sport]="item.activity_type" />{{ title(item) }} @if (displayedSubtype(item)) { <small [attr.title]="item.runClassification ? 'Run type from Garmin' : null">· {{ displayedSubtype(item) }}</small> }</h1><p>{{ formatDate(item.activity_date) }} @if (startTime(item.start_time)) { · {{ startTime(item.start_time) }} } · {{ item.source.replaceAll('_', ' ') }}</p>
         @if (item.source === 'strava' && item.notes) { <p class="source-name">{{ item.notes }}</p> }
       </header>
       </sportos-activity-metric-comparison>
@@ -88,7 +89,7 @@ import { startTime, title, displayedSubtype } from './activity.view-model';
             <div><dt>Warm-up sets</dt><dd>{{ strength.warmupSets }}</dd></div>
             <div><dt>Rest markers</dt><dd>{{ strength.restMarkers }}</dd></div>
             <div><dt>Unknown sets</dt><dd>{{ strength.unknownSets }}</dd></div></dl>
-          <p>Policy v{{ strength.policyVersion }} · source updated {{ strength.sourceUpdatedAt }}</p>
+          <p>Policy v{{ strength.policyVersion }} · source updated {{ formatDateTime(strength.sourceUpdatedAt) }}</p>
           @if (!strength.complete) { <p>Incomplete set classification. Existing workout points are preserved during recalculation.</p> }
           @for (exercise of strength.exercises; track exercise.name) { <p>{{ exercise.name }} · {{ exercise.workingSets }} working sets</p> }
         </section>
@@ -139,7 +140,7 @@ import { startTime, title, displayedSubtype } from './activity.view-model';
         @if (store.garminState() === 'error' || store.garminState() === 'missing') { <p role="alert">{{ store.garminError() }}</p> }
         @if (store.garminState() === 'loaded' && store.garminError()) { <p role="alert">{{ store.garminError() }}</p> }
         @if (store.garmin(); as garmin) {
-          <p>Retained Garmin data · {{ garmin.retainedAt }} @if (garmin.cacheStatus) { · {{ garmin.cacheStatus === 'hit' ? 'cache hit' : 'fetched from Garmin' }} }</p>
+          <p>Retained Garmin data · {{ formatDateTime(garmin.retainedAt) }} @if (garmin.cacheStatus) { · {{ garmin.cacheStatus === 'hit' ? 'cache hit' : 'fetched from Garmin' }} }</p>
           <h4>{{ item.activity_type === 'swim' ? 'Garmin swim session' : 'Garmin session and running dynamics' }}</h4>
           <dl class="metrics">@for (metric of garmin.sourceKind === 'json' ? connectMetrics(garmin.connectSummary) : fitMetrics(garmin.sessions[0], item.activity_type); track metric.label) { <div><dt>{{ metric.label }}</dt><dd>{{ metric.value }}</dd></div> } @empty { <p>No supported session metrics were provided.</p> }</dl>
           @if (garmin.sourceKind === 'json') { <details class="provider-json"><summary>Garmin JSON laps</summary>@for (lap of garmin.connectLaps ?? []; track $index) { <h4>Lap {{$index+1}}</h4><dl class="metrics">@for (metric of connectMetrics(lap); track metric.label) { <div><dt>{{metric.label}}</dt><dd>{{metric.value}}</dd></div> }</dl> }</details> }
@@ -202,6 +203,9 @@ import { startTime, title, displayedSubtype } from './activity.view-model';
   `],
 })
 export class ActivityDetailPageComponent implements OnInit, OnDestroy {
+  readonly formatDate = formatDate;
+  readonly formatDateTime = formatDateTime;
+
   readonly startTime = startTime;
   readonly displayedSubtype = displayedSubtype; readonly title = title;
   coverageFeatures(value:Record<string,string>) { return Object.entries(value).map(([key,value])=>({key,value})); }

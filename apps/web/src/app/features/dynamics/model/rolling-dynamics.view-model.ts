@@ -1,3 +1,4 @@
+import { formatDate } from '../../../date-time';
 import { localCalendarDate } from '../../../shared/util/analytics-query-state';
 import type { EChartsCoreOption } from 'echarts/core';
 import type { DynamicsMetric, RollingDynamicsMeasure, RollingDynamicsResponse, RollingWindow, ScoreContributionCategory } from './dynamics.models';
@@ -71,7 +72,7 @@ export function rollingDynamicsChartOptions(
     }, { option: { grid } }],
     xAxis: {
       type: 'category',
-      data: points.map((point) => point.date === today ? `${point.date} (Incomplete)` : point.date),
+      data: points.map((point) => point.date === today ? `${formatDate(point.date)} (Incomplete)` : formatDate(point.date)),
       axisLabel: {
         hideOverlap: true, showMaxLabel: true, alignMaxLabel: 'right',
         formatter: (value: string) => value.replace(' (Incomplete)', '\nIncomplete'),
@@ -117,7 +118,7 @@ export function scoreContributionChartOptions(response: RollingDynamicsResponse 
     }, { option: { grid } }],
     xAxis: {
       type: 'category', boundaryGap: false,
-      data: points.map((point) => point.date === today ? `${point.date} (Incomplete)` : point.date),
+      data: points.map((point) => point.date === today ? `${formatDate(point.date)} (Incomplete)` : formatDate(point.date)),
       axisLabel: {
         hideOverlap: true, showMaxLabel: true, alignMaxLabel: 'right',
         formatter: (value: string) => value.replace(' (Incomplete)', '\nIncomplete'),

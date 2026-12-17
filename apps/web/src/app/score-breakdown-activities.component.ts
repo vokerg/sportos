@@ -1,3 +1,4 @@
+import { formatTime } from './date-time';
 import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { DailyScoreBreakdown } from './score-breakdown.models';
@@ -8,7 +9,6 @@ import {
   formatDuration,
   formatActivityRate,
   formatScoreDate,
-  formatTimestamp,
   sourceName,
 } from './score-breakdown.view-model';
 
@@ -39,7 +39,7 @@ import {
               @for (activity of activities(); track activity.id) {
                 <tr>
                   <td><span class="source-badge" [attr.data-source]="activity.source">{{ sourceName(activity.source) }}</span> @if (garminActivityIds().includes(activity.id)) { <span class="source-badge" data-source="garmin">Garmin</span> }</td>
-                  <td><a [routerLink]="['/activity', activity.id]"><strong>{{ activityName(activity) }}</strong></a><small>{{ activity.startTime ? formatTimestamp(activity.startTime).split(', ').slice(1).join(', ') : '' }}</small></td>
+                  <td><a [routerLink]="['/activity', activity.id]"><strong>{{ activityName(activity) }}</strong></a><small>{{ formatTime(activity.startTime) }}</small></td>
                   <td>{{ activity.distanceM === null || activity.distanceM === 0 ? '—' : activity.activityType === 'swim' ? formatSwimMeters(activity.distanceM) : formatDistance(activity.distanceM) }}</td>
                   <td>{{ activity.durationS === null ? '—' : formatDuration(activity.durationS) }}</td>
                   <td>{{ activity.activityType === 'workout' ? '—' : formatActivityRate(activity) }}</td>
@@ -80,6 +80,8 @@ import {
   `],
 })
 export class ScoreBreakdownActivitiesComponent {
+  readonly formatTime = formatTime;
+
   readonly breakdown = input.required<DailyScoreBreakdown>();
   readonly garminActivityIds = input<string[]>([]);
   readonly activities = computed(() => this.breakdown().activities
@@ -96,6 +98,5 @@ export class ScoreBreakdownActivitiesComponent {
   readonly formatDuration = formatDuration;
   readonly formatActivityRate = formatActivityRate;
   readonly formatScoreDate = formatScoreDate;
-  readonly formatTimestamp = formatTimestamp;
   readonly sourceName = sourceName;
 }

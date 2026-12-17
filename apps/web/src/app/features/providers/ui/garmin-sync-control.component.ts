@@ -1,3 +1,4 @@
+import { formatDate, formatDateTime } from '../../../date-time';
 import { Component, inject, input, OnInit, output } from '@angular/core';
 import { GarminSyncStore } from '../state/garmin-sync.store';
 
@@ -18,7 +19,7 @@ import { GarminSyncStore } from '../state/garmin-sync.store';
           <small>{{ connection.reason === 'worker_offline' ? 'Garmin worker is offline.' : connection.reason === 'reauthorization_required' ? 'Garmin needs reconnecting.' : 'Garmin is not connected.' }}</small>
         }
         @if (detailed() && connection.cursor; as cursor) {
-          <small>Garmin cursor: {{ cursor.date }} · {{ timestamp(cursor.at, connection.timeZone) }}</small>
+          <small>Garmin cursor: {{ formatDate(cursor.date) }} · {{ timestamp(cursor.at, connection.timeZone) }}</small>
         }
       }
       @if (store.job(); as job) {
@@ -71,17 +72,15 @@ import { GarminSyncStore } from '../state/garmin-sync.store';
   `],
 })
 export class GarminSyncControlComponent implements OnInit {
+  readonly formatDate = formatDate;
+
   readonly detailed = input(false);
   readonly synced = output<void>();
 
   readonly store = inject(GarminSyncStore);
 
   timestamp(value: string, timeZone: string) {
-    try {
-      return new Intl.DateTimeFormat(undefined, { dateStyle: 'short', timeStyle: 'short', timeZone }).format(new Date(value));
-    } catch {
-      return value;
-    }
+    return formatDateTime(value, 'Not available', timeZone);
   }
 
   ngOnInit() {

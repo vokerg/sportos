@@ -1,3 +1,4 @@
+import { formatDate } from '../../date-time';
 import { ActivityCardComponent } from './ui/activity-card.component';
 import { ProviderMetricStatusComponent } from './ui/provider-metric-status.component';
 import { Component, input } from '@angular/core';
@@ -17,7 +18,7 @@ import { compactActivityMetrics, startTime, title, displayedSubtype } from './ac
           <tbody>@for (activity of activities(); track activity.id) {
             @let values = compactActivityMetrics(activity);
             <tr [attr.data-sport]="activity.activity_type">
-              <td>{{ activity.activity_date }} @if (startTime(activity.start_time); as time) { <span class="muted">{{ time }}</span> }</td>
+              <td>{{ formatDate(activity.activity_date) }} @if (startTime(activity.start_time); as time) { <span class="muted">{{ time }}</span> }</td>
               <th scope="row"><a [routerLink]="['/activity', activity.id]"><sportos-activity-type-icon [activityType]="activity.activity_type" [attr.data-sport]="activity.activity_type" /><span>{{ title(activity) }} @if (activity.historicalSummary) { <span class="muted">· Historical Excel summary</span> } @if (displayedSubtype(activity)) { <span class="muted" [attr.title]="activity.runClassification ? 'Run type from Garmin' : null">· {{ displayedSubtype(activity) }}</span> } @if (activity.distanceCorrection) { <span class="correction-badge">Manual correction</span> } @if (activity.source === 'strava' && activity.notes) { <span class="row-name" [title]="activity.notes">· {{ activity.notes }}</span> }</span></a></th>
               <td class="number">{{ values.distance }}</td><td class="number">{{ values.paceOrSpeed }}</td>
               <td class="number" [title]="values.time?.label ?? 'Time unavailable'" [attr.aria-label]="values.time ? values.time.label + ': ' + values.time.value : 'Time unavailable'">{{ values.time?.value ?? '—' }}</td>
@@ -54,6 +55,8 @@ import { compactActivityMetrics, startTime, title, displayedSubtype } from './ac
   `],
 })
 export class ActivityListComponent {
+  readonly formatDate = formatDate;
+
   readonly activities = input.required<Activity[]>();
   readonly compact = input(false);
   readonly compactActivityMetrics = compactActivityMetrics;

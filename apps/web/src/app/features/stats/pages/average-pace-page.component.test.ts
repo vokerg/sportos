@@ -67,7 +67,7 @@ describe('AveragePacePageComponent', () => {
     component.setGranularity('monthly');
     component.setSport('bike');
     expect(component.formatValue(300)).toBe('5:00 /km');
-    expect(component.bucketLabel('2025-12-29')).toBe('2025-12-29');
+    expect(component.bucketLabel('2025-12-29')).toBe('29-12-2025');
     expect(component.activityQuery('2025-12-29')).toEqual({ from: '2026-01-01', to: '2026-01-04', activityType: 'run', source: 'strava' });
     component.ngOnDestroy();
   });

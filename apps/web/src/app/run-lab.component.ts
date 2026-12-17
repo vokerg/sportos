@@ -1,7 +1,7 @@
 import { DistanceLeaderboardComponent } from './features/performance/pages/distance-leaderboard.component';
 import { RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnDestroy, signal } from '@angular/core';
+import { afterNextRender, Component, ElementRef, Injector, OnDestroy, signal, viewChild } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { PerformanceApiService } from './features/performance/data-access/performance-api.service';
 import type { PerformanceEventDetail, PerformanceEventRow } from './features/performance/model/performance.models';
@@ -13,10 +13,10 @@ type DetailState = 'idle' | 'loading' | 'loaded' | 'error';
   template: `
     <sportos-distance-leaderboard (inspect)="openEvent($event)" (viewChange)="closeDetail()" />
       @if (detailState() !== 'idle') {
-        <section class="card detail-panel" aria-labelledby="performance-detail-title">
+        <section #originalRecord tabindex="-1" class="card detail-panel" aria-labelledby="performance-detail-title">
           <div class="detail-heading"><h3 id="performance-detail-title">Original record</h3><button type="button" class="secondary" (click)="closeDetail()">Close</button></div>
           @if (detailState() === 'loading') {
-            <p role="status">Loading event provenance…</p>
+            <p role="status">Loading original record…</p>
           } @else if (detailState() === 'error') {
             <p role="alert">{{ detailError() }}</p>
           } @else if (detail()) {
@@ -38,6 +38,7 @@ type DetailState = 'idle' | 'loading' | 'loaded' | 'error';
       }
   `,
   styles: [`
+    .detail-panel { scroll-margin-top: 85px; }
     .detail-heading { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
     dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     dl div { padding: 10px; background: var(--accent-surface); border-radius: 10px; min-width: 0; }
@@ -45,17 +46,23 @@ type DetailState = 'idle' | 'loading' | 'loaded' | 'error';
   `],
 })
 export class RunLabComponent implements OnDestroy {
+  private readonly originalRecord = viewChild<ElementRef<HTMLElement>>('originalRecord');
   readonly detailState = signal<DetailState>('idle');
   readonly detail = signal<PerformanceEventDetail | null>(null);
   readonly detailError = signal<string | null>(null);
   private detailSubscription?: Subscription;
-  constructor(private readonly api: PerformanceApiService) {}
+  constructor(private readonly api: PerformanceApiService, private readonly injector?: Injector) {}
   ngOnDestroy(): void { this.detailSubscription?.unsubscribe(); }
   openEvent(eventId: string): void {
     this.detailSubscription?.unsubscribe();
     this.detail.set(null);
     this.detailError.set(null);
     this.detailState.set('loading');
+    if (this.injector) afterNextRender(() => {
+      const record = this.originalRecord()?.nativeElement;
+      record?.scrollIntoView({ block: 'start' });
+      record?.focus({ preventScroll: true });
+    }, { injector: this.injector });
     this.detailSubscription = this.api.performanceEvent(eventId).subscribe({
       next: (detail) => { this.detail.set(detail); this.detailState.set('loaded'); },
       error: (error: unknown) => { this.detailError.set(this.describeError(error, 'event detail')); this.detailState.set('error'); },

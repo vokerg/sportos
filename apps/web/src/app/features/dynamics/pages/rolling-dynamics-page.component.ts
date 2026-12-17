@@ -1,3 +1,4 @@
+import { formatDate } from '../../../date-time';
 import { ColorSchemeService } from '../../../core/theme/color-scheme.service';
 import { inject, Component, OnDestroy, OnInit, computed, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -94,7 +95,7 @@ const DEFAULT_ROLLING_QUICK_RANGE: Exclude<QuickRange, 'custom' | 'all'> = '1y';
         </section>
 
         <section class="card chart-card" aria-labelledby="rolling-chart-title">
-        <div class="section-title"><div><span class="page-kicker">Daily timeline</span><h2 id="rolling-chart-title">{{ labels[current.metric] }}</h2></div><span>{{ current.range.from }} → {{ current.range.to }}</span></div>
+        <div class="section-title"><div><span class="page-kicker">Daily timeline</span><h2 id="rolling-chart-title">{{ labels[current.metric] }}</h2></div><span>{{ formatDate(current.range.from) }} → {{ formatDate(current.range.to) }}</span></div>
         <p class="chart-help">Scroll or pinch to zoom; drag the range handles to extend or move the visible period. Full history is loaded once. Use Refresh data after recalculation.</p>
         <button type="button" class="secondary" (click)="load(true)">Refresh data</button>
         <div echarts [theme]="colorScheme.chartTheme()" (chartInit)="connectChart($event)" class="rolling-chart" [options]="chartOptions()" role="img" [attr.aria-label]="labels[current.metric] + ' rolling daily dynamics'"></div>
@@ -130,7 +131,7 @@ const DEFAULT_ROLLING_QUICK_RANGE: Exclude<QuickRange, 'custom' | 'all'> = '1y';
             <div class="table-scroll" tabindex="0" role="region" [attr.aria-labelledby]="'rolling-table-title-' + window"><table>
               <thead><tr><th>Date</th><th>Coverage</th><th>Avg run</th><th>Avg swim</th><th>Avg bike</th><th>Avg steps</th><th>Avg points</th><th>Avg power points</th><th>Avg training points</th></tr></thead>
               <tbody>@for (row of tableRows()[window] ?? []; track row.date) {
-                <tr><th scope="row">{{ row.date }}</th><td [class.incomplete]="row.recordedDays !== window">{{ row.recordedDays }}/{{ window }}</td>@for (metric of aggregateMetrics; track metric) { <td [style.background-color]="row.colors[metric]">{{ formatAggregate(row.values[metric], metric) }}</td> }</tr>
+                <tr><th scope="row">{{ formatDate(row.date) }}</th><td [class.incomplete]="row.recordedDays !== window">{{ row.recordedDays }}/{{ window }}</td>@for (metric of aggregateMetrics; track metric) { <td [style.background-color]="row.colors[metric]">{{ formatAggregate(row.values[metric], metric) }}</td> }</tr>
               }</tbody>
             </table></div>
           </div>
@@ -162,6 +163,8 @@ const DEFAULT_ROLLING_QUICK_RANGE: Exclude<QuickRange, 'custom' | 'all'> = '1y';
   `],
 })
 export class RollingDynamicsPageComponent implements OnInit, OnDestroy {
+  readonly formatDate = formatDate;
+
   readonly colorScheme = inject(ColorSchemeService);
   readonly metrics = DYNAMICS_METRICS;
   readonly labels = DYNAMICS_LABELS;

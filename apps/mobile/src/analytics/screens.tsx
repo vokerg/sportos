@@ -5,7 +5,7 @@ import Svg,{Circle,Line,Polyline} from 'react-native-svg';
 import {useScreenSession as useSession} from '../auth/useScreenSession';
 import {Action,Body,Card,Metric,Screen,StatusPanel} from '../ui/primitives';
 import {useSportosTheme} from '../ui/theme';
-import {localToday,shiftCalendarDate} from '../ui/format.mjs';
+import { displayDate, parseDisplayDate, localToday,shiftCalendarDate } from '../ui/format.mjs';
 import {METRICS,WINDOWS,analyticsPath,historyPath,projectHistory,changeViewport,projectMonthly,chartSegments,type Month} from './model.mjs';
 const labels:Record<string,string>={score:'Official score',steps:'Steps',run:'Run',bike:'Bike',swim:'Swim',workout:'Workout',bonus:'Power / bonus points',rolling:'Dynamics',monthly:'Monthly Stats',total:'Total',average:'Daily average',activeDays:'Active days'};
 const value=(n:number|null|undefined,unit:string)=>n===null||n===undefined?'No data':n.toLocaleString(undefined,{maximumFractionDigits:2})+' '+unit;
@@ -23,15 +23,15 @@ function Chart({values,dates,select}:{values:(number|null)[];dates:string[];sele
     {segment.filter((_,i)=>i%Math.max(1,Math.ceil(values.length/150))===0).map(p=><Circle key={p.index} cx={p.x} cy={p.y} r={values.length>60?3:5} fill={palette.chart} onPress={()=>select(p.index)}/>)}
    </React.Fragment>)}
   </Svg>
-  <Body subdued>{dates[0]??'No dates'} → {dates.at(-1)??'No dates'} · gaps mean no data</Body>
+  <Body subdued>{displayDate(dates[0]) || 'No dates'} → {displayDate(dates.at(-1)) || 'No dates'} · gaps mean no data</Body>
  </View>;
 }
 export function AnalyticsScreen(){
  const {read}=useSession();const {palette}=useSportosTheme();
  const [showRange,setShowRange]=useState(false);
  const [mode,setMode]=useState('rolling');const [metric,setMetric]=useState('score');const [window,setWindow]=useState(30);const [measure,setMeasure]=useState('total');
- const [from,setFrom]=useState(shiftCalendarDate(localToday(),-29));const [to,setTo]=useState(localToday());
- const [range,setRange]=useState({from,to});const [months,setMonths]=useState<Month[]|null>(null);
+ const [from,setFrom]=useState(displayDate(shiftCalendarDate(localToday(),-29)));const [to,setTo]=useState(displayDate(localToday()));
+ const [range,setRange]=useState(()=>({from:parseDisplayDate(from),to:parseDisplayDate(to)}));const [months,setMonths]=useState<Month[]|null>(null);
  const [history,setHistory]=useState<unknown>(null);const [zoom,setZoom]=useState<{start:number;end:number}|null>(null);const [valuePage,setValuePage]=useState(0);
  const [busy,setBusy]=useState(false);const [error,setError]=useState<string|null>(null);const [revision,setRevision]=useState(0);const [selected,setSelected]=useState<number|null>(null);const [showValues,setShowValues]=useState(false);
  useFocusEffect(useCallback(()=>{let active=true;setMonths(null);setHistory(null);setZoom(null);setSelected(null);setValuePage(0);setError(null);setBusy(true);
@@ -51,18 +51,18 @@ export function AnalyticsScreen(){
  const series=rollingData?.points.map(p=>measure==='total'?p.total:measure==='average'?p.average:p.activeDays)??months?.map(m=>m.recordedDays===0?null:measure==='average'?m.values[metric].average:m.values[metric].total)??[];
  const dates=rollingData?.points.map(p=>p.date)??months?.map(m=>m.key)??[];
  const selection=Math.min(selected??Math.max(0,series.length-1),Math.max(0,series.length-1));
- const apply=()=>{try{if(mode==='rolling'){historyPath(from);historyPath(to);if(from>to)throw new Error();}else analyticsPath({mode,from,to,metric,window});setError(null);setZoom(null);setSelected(null);setValuePage(0);setRange({from,to});}catch{setError('Use real YYYY-MM-DD dates with From before To. Monthly Stats supports up to 10 years.');}};
+ const apply=()=>{try{const fromISO=parseDisplayDate(from), toISO=parseDisplayDate(to);if(mode==='rolling'){historyPath(fromISO);historyPath(toISO);if(fromISO>toISO)throw new Error();}else analyticsPath({mode,from:fromISO,to:toISO,metric,window});setError(null);setZoom(null);setSelected(null);setValuePage(0);setRange({from:fromISO,to:toISO});}catch{setError('Use real DD-MM-YYYY dates with From before To. Monthly Stats supports up to 10 years.');}};
  return <Screen nested eyebrow="Canonical server analytics" title="Training trends">
   <Choices items={['rolling','monthly']} selected={mode} onSelect={s=>{setMode(s);setMeasure('total');}}/>
   <Choices items={METRICS} selected={metric} onSelect={setMetric}/>
   <Card title="Date range">
-   <Body subdued>{range.from} → {range.to}</Body>
+   <Body subdued>{displayDate(range.from)} → {displayDate(range.to)}</Body>
    <Action title={showRange?'Hide range controls':'Change date range'} secondary onPress={()=>setShowRange(v=>!v)}/>
    {showRange?<>
 
-   <Choices items={mode==='rolling'?['30 days','90 days','365 days','All time']:['30 days','90 days','365 days']} selected="" onSelect={s=>{const f=s==='All time'?(fullRolling?.points[0]?.date??from):shiftCalendarDate(localToday(),1-parseInt(s));setZoom(null);setSelected(null);setValuePage(0);const t=localToday();setFrom(f);setTo(t);setRange({from:f,to:t});}}/>
-   <TextInput accessibilityLabel="From date YYYY-MM-DD" value={from} onChangeText={setFrom} maxLength={10} style={{minHeight:48,padding:12,borderWidth:1,borderColor:palette.border,color:palette.text,borderRadius:10}}/>
-   <TextInput accessibilityLabel="To date YYYY-MM-DD" value={to} onChangeText={setTo} maxLength={10} style={{minHeight:48,padding:12,borderWidth:1,borderColor:palette.border,color:palette.text,borderRadius:10}}/>
+   <Choices items={mode==='rolling'?['30 days','90 days','365 days','All time']:['30 days','90 days','365 days']} selected="" onSelect={s=>{const f=s==='All time'?(fullRolling?.points[0]?.date??range.from):shiftCalendarDate(localToday(),1-parseInt(s));setZoom(null);setSelected(null);setValuePage(0);const t=localToday();setFrom(displayDate(f));setTo(displayDate(t));setRange({from:f,to:t});}}/>
+   <TextInput accessibilityLabel="From date DD-MM-YYYY" value={from} onChangeText={setFrom} maxLength={10} style={{minHeight:48,padding:12,borderWidth:1,borderColor:palette.border,color:palette.text,borderRadius:10}}/>
+   <TextInput accessibilityLabel="To date DD-MM-YYYY" value={to} onChangeText={setTo} maxLength={10} style={{minHeight:48,padding:12,borderWidth:1,borderColor:palette.border,color:palette.text,borderRadius:10}}/>
    <Action title="Apply range" secondary disabled={busy} onPress={()=>{apply();setShowRange(false);}}/>
    </>:null}
   </Card>
@@ -76,7 +76,7 @@ export function AnalyticsScreen(){
   {series.length?<>
    {mode==='rolling'&&fullRolling?<>
      <Card title="All-time and calendar-year highs"><Body subdued>Rolling records are averages per calendar day; calendar year uses window end date. Coverage is shown. Today is provisional.</Body>
-       {records.map(r=><Body key={r.period+':'+r.windowDays}>{r.period==='all'?'All time':r.period} · {r.windowDays===1?'Daily':r.windowDays+'d average'}: {value(r.value,fullRolling.unit)} · {r.date} · {r.recordedDays}/{r.windowDays} days</Body>)}
+       {records.map(r=><Body key={r.period+':'+r.windowDays}>{r.period==='all'?'All time':r.period} · {r.windowDays===1?'Daily':r.windowDays+'d average'}: {value(r.value,fullRolling.unit)} · {displayDate(r.date)} · {r.recordedDays}/{r.windowDays} days</Body>)}
      </Card>
      <View style={{flexDirection:'row',gap:8,flexWrap:'wrap'}}>
        {(['in','out','all','earlier','later'] as const).map(action=><Action key={action} title={{in:'Zoom in',out:'Zoom out',all:'Full history',earlier:'Earlier',later:'Later'}[action]} secondary onPress={()=>{
@@ -85,7 +85,7 @@ export function AnalyticsScreen(){
      </View>
    </>:null}
    <Card title={labels[metric]}><Chart values={series} dates={dates} select={setSelected}/>
-    <Metric label={dates[selection]} value={value(series[selection],unit)}/>
+    <Metric label={displayDate(dates[selection])} value={value(series[selection],unit)}/>
     {rollingData?.points[selection]?<Body subdued>{rollingData.points[selection].recordedDays}/{rollingData.points[selection].windowDays} recorded days · {rollingData.points[selection].complete?'complete coverage':'partial coverage'} · daily value {value(rollingData.points[selection].dailyValue,rollingData.unit)}</Body>:null}
     {months?.[selection]?<Body subdued>{months[selection].recordedDays}/{months[selection].calendarDays} recorded days · {months[selection].partial?'partial month':'full month range'}</Body>:null}
     <View style={{flexDirection:'row',gap:8}}><View style={{flex:1}}><Action title="Previous value" secondary disabled={selection===0} onPress={()=>setSelected(selection-1)}/></View><View style={{flex:1}}><Action title="Next value" secondary disabled={selection===series.length-1} onPress={()=>setSelected(selection+1)}/></View></View>
@@ -97,7 +97,7 @@ export function AnalyticsScreen(){
    </Card>:null}
    {metric==='score'&&rollingData?.contributions.find(p=>p.date===dates[selection])?<Card title="Score contributions · calendar-day average">{Object.entries(rollingData.contributions.find(p=>p.date===dates[selection])!.values).map(([k,n])=><Body key={k}>{k}: {value(n,'points/day')}</Body>)}</Card>:null}
    <Action title={showValues?'Hide numeric values':'Show exact numeric values'} secondary onPress={()=>setShowValues(v=>!v)}/>
-   {showValues?<Card title="Numeric series">{dates.slice(valuePage*50,(valuePage+1)*50).map((d,i)=><Body key={d}>{d} · {value(series[valuePage*50+i],unit)}</Body>)}<Body subdued>Page {valuePage+1} of {Math.max(1,Math.ceil(dates.length/50))}</Body><Action title="Previous page" secondary disabled={valuePage===0} onPress={()=>setValuePage(n=>n-1)}/><Action title="Next page" secondary disabled={(valuePage+1)*50>=dates.length} onPress={()=>setValuePage(n=>n+1)}/></Card>:null}
+   {showValues?<Card title="Numeric series">{dates.slice(valuePage*50,(valuePage+1)*50).map((d,i)=><Body key={d}>{displayDate(d)} · {value(series[valuePage*50+i],unit)}</Body>)}<Body subdued>Page {valuePage+1} of {Math.max(1,Math.ceil(dates.length/50))}</Body><Action title="Previous page" secondary disabled={valuePage===0} onPress={()=>setValuePage(n=>n-1)}/><Action title="Next page" secondary disabled={(valuePage+1)*50>=dates.length} onPress={()=>setValuePage(n=>n+1)}/></Card>:null}
   </>:!busy&&!error?<StatusPanel kind="empty" message="No canonical analytics for this range. No values are inferred."/>:null}
  </Screen>;
 }
