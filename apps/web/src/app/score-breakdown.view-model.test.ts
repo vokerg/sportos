@@ -116,9 +116,9 @@ describe('score breakdown view model', () => {
     expect(scoreStatusLabel('imported')).toBe('Imported ledger');
     expect(scoreStatusLabel('manual')).toBe('Manual edit');
     expect(scoreStatusLabel('calculated')).toBe('Calculated');
-    expect(scoreAuthorityNote('imported')).toContain('authoritative');
-    expect(scoreAuthorityNote('manual')).toContain('authoritative');
-    expect(scoreAuthorityNote('calculated')).toContain('canonical activities');
+    expect(scoreAuthorityNote('imported')).toContain('spreadsheet');
+    expect(scoreAuthorityNote('manual')).toContain('saved edits');
+    expect(scoreAuthorityNote('calculated')).toContain('SportOS calculated');
   });
 
   it('formats calculated ledger and activity presentation without scoring', () => {

@@ -32,10 +32,10 @@ import { DailyQuickSheetComponent } from './daily-quick-sheet.component';
       <div class="daily-log-header">
         <div>
           <h2 id="daily-log-title">Daily Log</h2>
-          <p class="daily-log-help">Bars show each day’s total, split by score contribution; any remainder is Unattributed. The line shows the 30d average on the same points scale. Today is included and marked Incomplete while Garmin and Strava data may still arrive. Choose an earlier end date for completed days only. Select a day in the entries to inspect its score.</p>
+          <p class="daily-log-help">Bars show daily points. The line shows the 30-day average. Today’s score may still change.</p>
         </div>
         <div class="current-average" aria-label="Current 30 day average">
-          <span>Current 30d average</span>
+          <span>30-day average</span>
           <strong>{{ latestAverage() === null ? '—' : (latestAverage() | number:'1.0-0') }}</strong>
         </div>
       </div>
@@ -58,11 +58,11 @@ import { DailyQuickSheetComponent } from './daily-quick-sheet.component';
 
       @if (viewMode() === 'summary') {
         @if (summaryState() === 'loading') {
-          <p role="status" aria-live="polite">Loading daily summaries…</p>
+          <p role="status" aria-live="polite">Loading daily scores…</p>
         } @else if (summaryState() === 'error') {
           <div class="state-message error" role="alert"><p>{{ summaryError() }}</p><button type="button" (click)="loadRows()">Retry</button></div>
         } @else if (summaryState() === 'empty') {
-          <p class="state-message" role="status">No canonical daily summaries match this range.</p>
+          <p class="state-message" role="status">No daily scores for these dates.</p>
         } @else {
           <sportos-daily-log-trend [rows]="rows()" [sheetOpen]="selectedDate() !== null" (openDay)="openBreakdownForDate($event)" />
           <sportos-daily-phone-list [rows]="rows()" />
@@ -70,7 +70,7 @@ import { DailyQuickSheetComponent } from './daily-quick-sheet.component';
         }
       } @else {
         @if (quickEntryState() === 'loading') {
-          <p role="status">Loading editable facts…</p>
+          <p role="status">Loading entries…</p>
         } @else if (quickEntryState() === 'error') {
           <div class="state-message error" role="alert"><p>{{ quickEntryError() }}</p><button type="button" (click)="loadQuickEntryRows()">Retry</button></div>
         } @else {

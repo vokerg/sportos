@@ -13,13 +13,13 @@ import {
 @Component({
   selector: 'sportos-activities-page', standalone: true, imports: [ActivityListComponent], providers: [ActivitiesStore],
   template: `
-    <header><span class="page-kicker">Training history</span><h1>Activities</h1><p>Canonical activities from your imports and connected sources.</p></header>
+    <header><h1>Activities</h1></header>
     <form class="card filters" (submit)="apply($event)" aria-label="Activity filters">
       <div class="filter-row">
-        <label>Quick range <select [value]="quickRange()" (change)="setQuickRange($any($event.target).value)">@for (option of quickRangeOptions; track option.value) { <option [value]="option.value" [selected]="option.value === quickRange()">{{ option.label }}</option> }</select></label>
+        <label>Date range <select [value]="quickRange()" (change)="setQuickRange($any($event.target).value)">@for (option of quickRangeOptions; track option.value) { <option [value]="option.value" [selected]="option.value === quickRange()">{{ option.label }}</option> }</select></label>
         <label>From <input type="date" [value]="from()" (change)="setFrom($any($event.target).value)" /></label>
         <label>To <input type="date" [value]="to()" (change)="setTo($any($event.target).value)" /></label>
-        <label>Activity type <select [value]="activityType()" (change)="setActivityType($any($event.target).value)">@for (option of typeOptions; track option.value) { <option [value]="option.value" [selected]="option.value === activityType()">{{ option.label }}</option> }</select></label>
+        <label>Sport <select [value]="activityType()" (change)="setActivityType($any($event.target).value)">@for (option of typeOptions; track option.value) { <option [value]="option.value" [selected]="option.value === activityType()">{{ option.label }}</option> }</select></label>
         <label>Source <select [value]="source()" (change)="source.set($any($event.target).value)">@for (option of sourceOptions; track option.value) { <option [value]="option.value" [selected]="option.value === source()">{{ option.label }}</option> }</select></label>
       </div>
       @if (isDistanceSport()) {
@@ -29,7 +29,7 @@ import {
             @for (metres of distanceOptions(); track metres) { @if (metres > 0) { <option [value]="metres">At least {{ sportDistance(metres, selectedDistanceSport()) }}</option> } }
           </select></label>
           @if (activityType() === 'run') {
-            <label>Run subtype <select [value]="subtype()" (change)="subtype.set($any($event.target).value)">@for (option of runSubtypeOptions; track option.value) { <option [value]="option.value" [selected]="option.value === subtype()">{{ option.label }}</option> }</select></label>
+            <label>Run type <select [value]="subtype()" (change)="subtype.set($any($event.target).value)">@for (option of runSubtypeOptions; track option.value) { <option [value]="option.value" [selected]="option.value === subtype()">{{ option.label }}</option> }</select></label>
             <label>Average pace <select [value]="paceUnderSPerKm()" (change)="paceUnderSPerKm.set(+$any($event.target).value)">@for (option of runPaceOptions; track option.value) { <option [value]="option.value">{{ option.label }}</option> }</select></label>
           } @else if (activityType() === 'bike') {
             <label>Average speed <select [value]="minSpeedKmh()" (change)="minSpeedKmh.set(+$any($event.target).value)">
@@ -49,7 +49,7 @@ import {
     @if (store.state() === 'loading') { <section class="card" role="status">Loading activities…</section> }
     @else if (store.state() === 'error') { <section class="card" role="alert">Could not load activities. <button type="button" (click)="load()">Try again</button></section> }
     @else { @if (store.result(); as data) {
-      <section class="summary" aria-label="Filtered activity summary"><strong>{{ data.summary.count }} activities</strong><span>{{ duration(data.summary.durationS) }} total duration</span><span>{{ distance(data.summary.distanceM) }} total distance</span>@if (data.summary.avgDistanceM !== null) { <span>{{ distance(data.summary.avgDistanceM) }} avg distance</span> } @if (data.summary.avgPaceSPerKm !== null) { <span>{{ pace(data.summary.avgPaceSPerKm) }} avg pace</span> }</section>
+      <section class="summary" aria-label="Filtered activity summary"><strong>{{ data.summary.count }} {{ data.summary.count === 1 ? 'activity' : 'activities' }}</strong><span>{{ duration(data.summary.durationS) }} total time</span><span>{{ distance(data.summary.distanceM) }} total distance</span>@if (data.summary.avgDistanceM !== null) { <span>{{ distance(data.summary.avgDistanceM) }} avg distance</span> } @if (data.summary.avgPaceSPerKm !== null) { <span>{{ pace(data.summary.avgPaceSPerKm) }} avg pace</span> }</section>
       @if (data.items.length === 0) { <section class="card">No activities match these filters.</section> }
       @else { <sportos-activity-list [activities]="data.items" [compact]="view() === 'compact'" /> }
       @if (data.offset > 0 || data.offset + data.items.length < data.summary.count) {
@@ -60,8 +60,7 @@ import {
   styles: [`
     .view-toolbar { display: flex; justify-content: flex-end; margin: 12px 0; }.view-switch { display: flex; gap: 3px; padding: 3px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
     .view-switch button { padding: 6px 12px; border-radius: 7px; background: transparent; color: var(--text-secondary); font-size: 12px; }.view-switch button.active { background: var(--accent-surface); color: var(--sport-run); }
-    header { margin: 4px 0 18px; } h1 { margin: 3px 0; } p { color: var(--text-muted); margin: 0; }
-    .page-kicker { color: var(--link); font-size: 11px; font-weight: 800; text-transform: uppercase; }
+    header { margin: 4px 0 18px; } h1 { margin: 3px 0; }
     .filters { display: grid; gap: 14px; margin-bottom: 14px; }
     .filter-row,.sport-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
     .sport-filters { border: 1px solid var(--border-accent); border-radius: 10px; padding: 10px 14px 14px; background: var(--accent-surface); }

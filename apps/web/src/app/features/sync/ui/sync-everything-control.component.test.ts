@@ -11,7 +11,7 @@ import { SyncEverythingControlComponent } from './sync-everything-control.compon
 beforeAll(() => TestBed.initTestEnvironment(BrowserDynamicTestingModule, platformBrowserDynamicTesting()));
 afterEach(() => TestBed.resetTestingModule());
 it('renders one prominent action and reports completion only after workflow success', async () => {
-  const store = { busy: signal(false), view: signal({ status: 'idle', message: 'Strava → Garmin → Recalculate' }), label: () => 'Update everything', start: vi.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(true) };
+  const store = { busy: signal(false), view: signal({ status: 'idle', message: 'Strava → Garmin → Recalculate' }), label: () => 'Garmin sync…', start: vi.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(true) };
   TestBed.configureTestingModule({ imports: [SyncEverythingControlComponent] });
   TestBed.overrideComponent(SyncEverythingControlComponent, { set: { providers: [{ provide: SyncEverythingStore, useValue: store }] } });
   const fixture = TestBed.createComponent(SyncEverythingControlComponent);
@@ -19,8 +19,14 @@ it('renders one prominent action and reports completion only after workflow succ
   const updated = vi.fn(); fixture.componentInstance.updated.subscribe(updated);
   const button = fixture.nativeElement.querySelector('button') as HTMLButtonElement;
   expect(fixture.nativeElement.querySelectorAll('button')).toHaveLength(1);
-  expect(button.textContent).toContain('Update everything');
+  expect(button.textContent).toContain('Sync training data');
+  expect(fixture.nativeElement.querySelector('p').textContent.trim()).toBe('');
   await fixture.componentInstance.start(); expect(updated).not.toHaveBeenCalled();
   await fixture.componentInstance.start(); expect(updated).toHaveBeenCalledOnce();
-  store.busy.set(true); fixture.detectChanges(); expect(button.disabled).toBe(true);
+  store.busy.set(true);
+  store.view.set({ status: 'running', message: 'Garmin sync · running' });
+  fixture.detectChanges();
+  expect(button.disabled).toBe(true);
+  expect(button.textContent).toContain('Garmin sync');
+  expect(fixture.nativeElement.querySelector('[role=status]').textContent).toContain('running');
 });

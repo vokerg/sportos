@@ -28,7 +28,7 @@ import {
         <strong class="count-badge">{{ activities().length }}</strong>
       </div>
       @if (activities().length === 0) {
-        <div class="empty-inline">No canonical activities were recorded for this date.</div>
+        <div class="empty-inline">No activities recorded for this day.</div>
       } @else {
         <div class="table-scroll">
           <table class="activity-table">
