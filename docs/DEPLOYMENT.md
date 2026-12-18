@@ -6,6 +6,8 @@ Render and Vercel setup. SportOS uses pnpm and opaque session cookies.
 Parallel Oracle preparation is documented in [ORACLE_DEPLOYMENT.md](ORACLE_DEPLOYMENT.md)
 (#147). It does not enable the deferred shared-storage/worker phase.
 
+The planned GCP API candidate and Render rollback are documented in [GCP API deployment](GCP_API_DEPLOYMENT.md).
+
 Native deployment and operations for the existing GCP worker VM are documented in
 [gcp-worker-deployment.md](gcp-worker-deployment.md). It does not change the
 API/web topology or automatically solve shared source storage.

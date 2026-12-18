@@ -19,7 +19,7 @@ async function bootstrap() {
   const webOrigin = String(process.env.SPORTOS_WEB_ORIGIN ?? 'http://localhost:4210').replace(/\/$/, '');
   app.enableCors(sportosCorsOptions(webOrigin));
   const port = Number(process.env.PORT ?? process.env.API_PORT ?? 3010);
-  await app.listen(port, '0.0.0.0');
+  await app.listen(port, process.env.SPORTOS_API_BIND_HOST ?? '0.0.0.0');
   console.log(`SportOS API listening on http://localhost:${port}`);
 }
 

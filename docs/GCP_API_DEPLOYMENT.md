@@ -1,0 +1,23 @@
+# SportOS API on the existing GCP VM
+
+Issue [#299](https://github.com/vokerg/sportos/issues/299) tracks moving the Vercel API origin to the existing shared GCP VM. Render remains an independent fallback. Current production is still Vercel → Render until authenticated and resource acceptance is recorded and the Vercel rewrite is switched.
+
+## Design
+
+Vercel `/api/*` → dedicated stateless Cloudflare HTTPS gateway → existing IPv6 TLS nginx server `/sportos-api/*` → loopback NestJS API on port 3114. The existing wake gateway and all worker services remain independent. Direct Render mobile and ChatGPT endpoints remain available. The new API uses the same primary and activity-detail Neon runtime roles, Google OAuth callback at the existing Vercel origin, opaque sessions, CSRF, provider encryption keys and existing signed worker wake configuration. No Flyway migrations or database copies are required.
+
+The standard e2-micro has approximately 1 GiB memory. An operator read on 2026-12-18 reported 347 MiB available and no swap; SportOS worker 126 MiB current and 355 MiB historical peak, PCE worker 101 MiB, PCE API 69 MiB and nginx 11 MiB. The candidate API has a 128 MiB V8 heap, 192/256 MiB soft/hard cgroup limit, no swap, 25% CPU and three connections per DB pool. This is a bounded trial; verify working-set peaks and latency during normal API and worker activity before making it primary. A test failure keeps the current Vercel origin available. No additional paid resources are part of this change.
+
+## Package and install
+
+The GCP API package workflow builds an independent Linux Node 22 archive and SHA-256 from the exact source revision. It never authenticates to the VM. Download the artifact for the approved revision. Use the existing pinned IAP operator access; copy the archive and `deploy/gcp-api/` scripts to a private temporary directory. On the host run `sudo bash bootstrap.sh`. This creates a separate non-login user, root-owned release tree and private data directory, and validates the systemd unit.
+
+Copy the existing production API settings through a protected channel into `/etc/sportos/api.env` with mode 0600 and root ownership. Use current Google-only, Strava, Neon API-role, provider keyring, session and worker-wake settings. Do not include worker dispatcher, worker-data, Flyway or development settings. Set the GCP API's upload directory to its own private persistent directory and keep the worker upload queue disabled until coordinated shared storage is configured. Exclude the Render-specific MCP public origin from this web API candidate; direct MCP remains on Render. Set `SPORTOS_API_BIND_HOST=127.0.0.1`, `PORT=3114`, `SPORTOS_API_DB_POOL_MAX=3` and `SPORTOS_UPLOAD_DIR=/var/lib/sportos-api/uploads` explicitly if using an environment file copied from Render.
+
+After verifying configuration and free memory, create `/etc/sportos/api-ready`. Run `sudo /usr/local/sbin/sportos-api-install <source-sha> <absolute-archive-path> <sha256>`. The install verifies checksum, archive bounds and paths, revision, runtime imports, then switches the current symlink and starts the isolated service. Failed readiness restores the previous release or stops the service. Only after acceptance run `sudo systemctl enable sportos-api`. Preserve the previous release for rollback.
+
+Include the provided exact nginx location in the existing HTTPS virtual host; do not alter unrelated PCE or wake locations. Check `nginx -t` before reload. Deploy the independent Worker using its example Wrangler configuration and exact public and upstream HTTPS origins; disable previews and request logging. It pins the origin and prefix, preserves cookie/CSRF/authorization and redirects, and bypasses caching. Validate public `/health`, authenticated session/Google callback, CSRF denial, standard read and bounded write operations and host memory during overlapping job activity. No automatic replay to Render on failure because unsafe requests can have committed before a transport failure.
+
+## Switch and rollback
+
+Update just the Vercel `/api/:path*` rewrite to the verified gateway. Keep the existing web origin and Google/Strava redirect URIs stable. Verify the deployed Vercel `/api/health`, fresh authenticated login, representative API screens and job wake. Roll back by restoring the previous Render rewrite in `vercel.json` and deploying it. Render and its direct clients remain independently available. To roll back the host release, point `/opt/sportos-api/current` at the previous verified release and restart only `sportos-api.service`; read back loopback health. Stop the new service when no longer needed. Capture observed memory, peak, restarts and failures without recording private request data.
