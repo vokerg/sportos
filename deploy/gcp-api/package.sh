@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Portable API app and runtime; never package deployment environment variables.
 set -euo pipefail
-output=${1:?Usage: package.sh OUTPUT_DIRECTORY [LINUX_NODE_BINARY]}
-node_binary=${2:-$(node -p 'process.execPath')}
+output=${1:?Usage: package.sh OUTPUT_DIRECTORY}
+[[ $(uname -s) == Linux && $(uname -m) == x86_64 ]]
+node_binary=$(node -p 'process.execPath')
 [[ $(node -p 'process.versions.node.split(".")[0]') == 22 ]]
 mkdir -p "$output"
 output=$(cd "$output" && pwd)
@@ -25,8 +26,6 @@ for path in root.rglob('*'):
             raise SystemExit('External package link: ' + str(path.relative_to(root)))
     if path.name in ('.env',) or path.name.startswith(('.env.', 'gha-creds-')):
         raise SystemExit('Private configuration in API package')
-    if path.suffix == '.node' and sys.platform != 'linux':
-        raise SystemExit('Native dependency requires Linux packaging')
 PYLINKS
 mkdir -p "$stage/runtime"
 cp -L "$node_binary" "$stage/runtime/node"

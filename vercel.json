@@ -14,7 +14,9 @@
     ]
   }],
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://sportos-api-5qdc.onrender.com/:path*" },
+    { "source": "/api/mcp/:path*", "destination": "https://sportos-api-5qdc.onrender.com/mcp/:path*" },
+    { "source": "/api/.well-known/:path*", "destination": "https://sportos-api-5qdc.onrender.com/.well-known/:path*" },
+    { "source": "/api/:path*", "destination": "https://sportos-gcp-api.vokerg.workers.dev/:path*" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }

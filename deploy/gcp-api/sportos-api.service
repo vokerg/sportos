@@ -25,6 +25,7 @@ UMask=0077
 MemoryHigh=192M
 MemoryMax=256M
 MemorySwapMax=0
+OOMScoreAdjust=300
 CPUQuota=25%
 TasksMax=48
 LimitNOFILE=1024

@@ -77,6 +77,7 @@ ln -s "$target" "$root/current.next"
 # Arm rollback before the atomic switch so a signal cannot strand the new link.
 switched=true
 mv -Tf "$root/current.next" "$root/current"
+systemd-analyze verify /etc/systemd/system/sportos-api.service
 systemctl restart sportos-api.service
 ready=false
 for _ in $(seq 1 20); do

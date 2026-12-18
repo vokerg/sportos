@@ -10,4 +10,3 @@ install -d -o sportos-api -g sportos-api -m 0700 /var/lib/sportos-api /var/lib/s
 install -o root -g root -m 0644 "$source_dir/sportos-api.service" /etc/systemd/system/sportos-api.service
 install -o root -g root -m 0755 "$source_dir/install.sh" /usr/local/sbin/sportos-api-install
 systemctl daemon-reload
-systemd-analyze verify /etc/systemd/system/sportos-api.service
