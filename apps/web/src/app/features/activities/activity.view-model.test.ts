@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Activity } from './activities-api.service';
-import { compactActivityMetrics, listMetricHighlights, listSecondaryMetrics, duration, metricGroups, metrics, TYPE_OPTIONS, RUN_PACE_OPTIONS, RUN_SUBTYPE_OPTIONS, quickRangeDates, matchQuickRange } from './activity.view-model';
+import { activityDays, activityFeedMetrics, activityFeedSource, activityFeedTime, activityFeedTitle, compactActivityMetrics, listMetricHighlights, listSecondaryMetrics, duration, metricGroups, metrics, TYPE_OPTIONS, RUN_PACE_OPTIONS, RUN_SUBTYPE_OPTIONS, quickRangeDates, matchQuickRange } from './activity.view-model';
 
 const base: Activity = {
   id: '1', activity_date: '2026-01-01', start_time: null, activity_type: 'run', subtype: null,
@@ -72,4 +72,24 @@ it('formats compact rows without inventing absent metrics and distinguishes elap
     .toMatchObject({ distance: '500 m', paceOrSpeed: '2:00 /100 m', time: { label: 'Elapsed time', value: '25:00' } });
   expect(compactActivityMetrics({ ...base, activity_type: 'workout', distance_m: null, duration_s: null, avg_hr: null }))
     .toMatchObject({ distance: '—', paceOrSpeed: '—', time: undefined, heartRate: '—' });
+});
+
+it('groups feed entries by date without reordering activities within a day', () => {
+  const older = { ...base, id: '2', activity_date: '2025-12-31' };
+  const walk = { ...base, id: '3', activity_type: 'walk' as const };
+  expect(activityDays([base, walk, older])).toEqual([
+    { date: '2026-01-01', items: [base, walk] },
+    { date: '2025-12-31', items: [older] },
+  ]);
+});
+
+it('uses Strava titles, readable source labels and only feed-level measurements', () => {
+  const run = { ...base, notes: ' Morning Run ', moving_time_s: 1400, max_hr: 173 };
+  expect(activityFeedTitle(run)).toBe('Morning Run');
+  expect(activityFeedSource(run)).toBe('Strava');
+  expect(activityFeedSource({ ...run, historicalSummary: true })).toBe('Historical Excel summary');
+  expect(activityFeedTitle({ ...run, source: 'manual' })).toBe('Run');
+  expect(activityFeedTime(null)).toBeNull();
+  expect(activityFeedMetrics(run).map(metric => metric.label)).toEqual(['Distance', 'Moving pace', 'Moving time']);
+  expect(activityFeedMetrics({ ...base, activity_type: 'steps', steps: 6250 }).map(metric => metric.label)).toContain('Steps');
 });

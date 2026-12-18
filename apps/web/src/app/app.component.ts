@@ -88,7 +88,7 @@ import { WebAuthService } from './web-auth.service';
             <span>Daily</span>
           </a>
           <a routerLink="/activities" [class.active]="activitiesActive()" [attr.aria-current]="activitiesActive() ? 'page' : null">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h4l3-6 4 12 3-6h6"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
             <span>Activities</span>
           </a>
           <a routerLink="/run-lab" routerLinkActive="active" ariaCurrentWhenActive="page">

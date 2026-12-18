@@ -147,3 +147,16 @@ it('ignores unsupported list view values', () => {
   const page = new ActivitiesPageComponent(store, { queryParamMap: new BehaviorSubject(convertToParamMap({ view: 'unknown' })) } as never, { navigate: vi.fn() } as never);
   page.ngOnInit(); expect(page.view()).toBe('cards'); page.ngOnDestroy();
 });
+
+it('applies quick sport filters immediately and resets pagination without changing the source', () => {
+  const params = new BehaviorSubject(convertToParamMap({ range: 'all', activityType: 'run', source: 'all', offset: '50', subtype: 'track', paceUnderSPerKm: '252' }));
+  const store = new ActivitiesStore({ list: () => of(empty) } as never);
+  const router = { navigate: vi.fn().mockResolvedValue(true) };
+  const page = new ActivitiesPageComponent(store, { queryParamMap: params } as never, router as never);
+  page.ngOnInit();
+  page.selectQuickSport('walk');
+  expect(router.navigate).toHaveBeenLastCalledWith(['/activities'], { queryParams: expect.objectContaining({
+    activityType: 'walk', range: 'all', source: 'all', offset: null, subtype: null, paceUnderSPerKm: null,
+  }) });
+  page.ngOnDestroy();
+});

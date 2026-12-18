@@ -158,3 +158,38 @@ export function compactActivityMetrics(activity: Activity) {
 export function displayedSubtype(activity: Activity): string {
   return activitySubtypeLabel(activity.activity_type, activity.subtype, activity.runClassification);
 }
+
+/** Keep API ordering within each day; the date is an activity-local calendar date. */
+export function activityDays(activities: readonly Activity[]) {
+  const groups = new Map<string, Activity[]>();
+  for (const activity of activities) {
+    const day = groups.get(activity.activity_date);
+    if (day) day.push(activity);
+    else groups.set(activity.activity_date, [activity]);
+  }
+  return Array.from(groups, ([date, items]) => ({ date, items }));
+}
+
+export function activityFeedTitle(activity: Activity): string {
+  return (activity.source === 'strava' && activity.notes?.trim()) || title(activity);
+}
+
+export function activityFeedSource(activity: Activity): string {
+  if (activity.historicalSummary) return 'Historical Excel summary';
+  if (activity.source === 'manual') return 'Manual entry';
+  return SOURCE_OPTIONS.find(option => option.value === activity.source)?.label ?? '';
+}
+
+export function activityFeedTime(value: Activity['start_time']): string | null {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date.toLocaleTimeString(undefined, {
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  });
+}
+
+export function activityFeedMetrics(activity: Activity): Metric[] {
+  return activity.activity_type === 'steps' || activity.activity_type === 'bonus'
+    ? metrics(activity, true).filter(metric => ['Steps', 'Duration', 'Elapsed time', 'Effort points'].includes(metric.label)).slice(0, 3)
+    : listMetricHighlights(activity);
+}
