@@ -1,0 +1,12 @@
+{
+  "name": "sportos-gcp-api",
+  "main": "edge-proxy.mjs",
+  "compatibility_date": "2026-11-17",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": {"enabled": false},
+  "vars": {
+    "PUBLIC_ORIGIN": "https://your-worker.example.invalid",
+    "UPSTREAM_ORIGIN": "https://your-ipv6-tls-origin.example.invalid"
+  }
+}

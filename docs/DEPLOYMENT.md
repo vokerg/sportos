@@ -6,6 +6,8 @@ Render and Vercel setup. SportOS uses pnpm and opaque session cookies.
 Parallel Oracle preparation is documented in [ORACLE_DEPLOYMENT.md](ORACLE_DEPLOYMENT.md)
 (#147). It does not enable the deferred shared-storage/worker phase.
 
+The GCP API deployment and Render rollback are documented in [GCP API deployment](GCP_API_DEPLOYMENT.md).
+
 Native deployment and operations for the existing GCP worker VM are documented in
 [gcp-worker-deployment.md](gcp-worker-deployment.md). It does not change the
 API/web topology or automatically solve shared source storage.
@@ -23,8 +25,8 @@ registry or runtime version endpoint is added by the tagging workflow.
 
 ## Topology
 
-- Vercel serves Angular and proxies `/api/:path*` to the Render API.
-- One free Render web service runs the API only. A separate GCP systemd worker
+- Vercel serves Angular and proxies ordinary `/api/:path*` requests through the dedicated Cloudflare gateway to the GCP API. MCP and discovery routes still use Render, which also remains available as a fallback. See [GCP API deployment](GCP_API_DEPLOYMENT.md).
+- A separate GCP systemd worker
   is deployed for provider synchronization and rule recomputation with
   `SPORTOS_IMPORT_WORKER_ENABLED=false`; uploaded CSV/XLSX jobs remain unclaimed
   by that worker until shared storage is available. See [GCP worker setup](gcp-worker-deployment.md).
@@ -69,10 +71,7 @@ state from those summaries or change unrelated queue items.
 
 The [Workers Free API experiment](experiments/workers-api/README.md) records
 the local Angular trial. Its ephemeral Workers were deployed manually with
-Wrangler and have no `main` deployment trigger. The API remains on Render while
-the [Google-only sign-in rollout](AUTHENTICATION.md#google-only-owner-sign-in)
-is verified. Any future long-lived Workers API needs its own Git integration,
-staging configuration and authenticated compatibility checks before cutover.
+Wrangler and have no `main` deployment trigger. The Workers compute experiment remains separate from the GCP API and its fixed Cloudflare ingress proxy. The original Render API retains its [Google-only sign-in configuration](AUTHENTICATION.md#google-only-owner-sign-in).
 
 ## Render settings
 
@@ -246,8 +245,7 @@ remain compatible with persisted schema and queued jobs.
 
 ## Validation and status
 
-The Vercel frontend and free Render API are live. Authenticated browser
-verification covered the Vercel-to-Render health proxy, password sign-in,
+The original Vercel-to-Render deployment is retained as a fallback; the current GCP API deployment and verification are recorded in [GCP API deployment](GCP_API_DEPLOYMENT.md). Historical authenticated browser verification covered the Vercel-to-Render health proxy, password sign-in,
 session-backed Overview, canonical Activities, provider status and an activity
 detail including the separate activity-detail database. The GCP worker is now
 active for provider synchronization and rule processing as documented in
