@@ -40,8 +40,7 @@ until the worker and shared object storage are deployed. Existing canonical data
 and read-only application workflows remain backed by Neon.
 
 The Vercel proxy keeps the session and readable CSRF cookie on the frontend
-origin. OIDC and Strava callbacks must use the Vercel `/api` URL, not the direct
-Render hostname. Personalized API responses must never be cached.
+origin. OIDC and Strava callbacks use the exact Vercel `/api` URL across both API deployments. Personalized API responses must never be cached.
 
 ## Investigation
 
@@ -83,17 +82,17 @@ start with `node apps/api/dist/main.js`. Health check: `/health`. Select the fre
 
 Set production environment variables through Render's secret settings:
 
-- `NODE_ENV=production`, `SPORTOS_AUTH_MODE=single-user`, `SPORTOS_COOKIE_SECURE=true`;
+- `NODE_ENV=production`, `SPORTOS_AUTH_MODE=single-user-google`, `SPORTOS_COOKIE_SECURE=true`;
 - `SPORTOS_WEB_ORIGIN=https://<vercel-production-host>`;
 - `SPORTOS_API_ORIGIN=https://<vercel-production-host>/api`;
-- `SPORTOS_SINGLE_USER_USERNAME` and `SPORTOS_SINGLE_USER_PASSWORD_HASH`;
+- current Google OAuth client ID and secret for the already-enrolled owner (see [Authentication](AUTHENTICATION.md#google-only-owner-sign-in));
 - primary `DATABASE_URL`;
 - separate-project `SPORTOS_ACTIVITY_DETAIL_DATABASE_URL`;
 - existing Strava client ID/secret and provider credential encryption key ring;
 - `STRAVA_REDIRECT_URI=https://<vercel-production-host>/api/providers/strava/callback`;
 - no dispatcher, worker-data or worker tuning settings.
 
-The API receives only its non-owner database/login secrets, the activity-detail
+The Render fallback API receives only its non-owner database/login secrets, the activity-detail
 runtime URL, Strava configuration and the provider encryption key ring. It does
 not receive dispatcher, worker-data, Flyway, schema-owner or legacy CLI URLs.
 Leave development authentication unset. To enable the web Chat, set
@@ -156,14 +155,12 @@ and disable/rollback steps. Do not change the existing Vercel-proxied
 
 Import the repository root as an **Other** project. `vercel.json` provides install,
 hosted Angular build, output directory, no-store API headers and SPA routing.
-There are no browser secrets or database URLs. Keep the Render hostname in the
-external rewrite synchronized with the deployed service. Hosted builds replace
+There are no browser secrets or database URLs. Keep the ordinary API rewrite synchronized with the deployed GCP gateway and preserve the separate Render MCP/discovery routes. Hosted builds replace
 only the core API-base value; local builds retain localhost defaults.
 
 The created production domain is `https://sportos-delta.vercel.app`; use that
 exact origin for API CORS, browser redirects, and the Strava callback URL.
-The Render API hostname is `https://sportos-api-5qdc.onrender.com`; Vercel's
-`/api` rewrite targets that exact service.
+The Render API hostname is `https://sportos-api-5qdc.onrender.com`; Vercel routes `/api/mcp/*` and `/api/.well-known/*` there. Ordinary `/api/*` targets the dedicated GCP API gateway. Restore the former Render rewrite for a manual rollback.
 
 ### Vercel build filtering (one-time dashboard action)
 

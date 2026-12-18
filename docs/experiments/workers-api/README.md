@@ -16,6 +16,9 @@ Neon, the Cloudflare wake gateway, and GCP were outside the deployment target.
 No production credentials, provider settings, callback URLs, DNS, databases,
 or billing settings were changed.
 
+
+**2026-12-18 update:** SportOS switched the Vercel browser API to the existing GCP VM via a separate stateless Cloudflare ingress Worker, retaining Render for rollback and MCP. The original Cloudflare compute experiment remains historical. See [GCP API deployment](../../GCP_API_DEPLOYMENT.md).
+
 ## Reproduce
 
 Run from the repository root. Build the API first to preserve the TypeScript
