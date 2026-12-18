@@ -1,17 +1,17 @@
 import { formatDate } from '../../date-time';
-import { ActivityCardComponent } from './ui/activity-card.component';
+import { ActivityFeedCardComponent } from './ui/activity-feed-card.component';
 import { ProviderMetricStatusComponent } from './ui/provider-metric-status.component';
-import { Component, input } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ActivityTypeIconComponent } from '../../shared/ui/activity-type-icon.component';
 import type { Activity } from './activities-api.service';
-import { compactActivityMetrics, startTime, title, displayedSubtype } from './activity.view-model';
+import { activityDays, compactActivityMetrics, startTime, title, displayedSubtype } from './activity.view-model';
 
 @Component({
-  selector: 'sportos-activity-list', standalone: true, imports: [RouterLink, ProviderMetricStatusComponent, ActivityTypeIconComponent, ActivityCardComponent],
+  selector: 'sportos-activity-list', standalone: true, imports: [RouterLink, ProviderMetricStatusComponent, ActivityTypeIconComponent, ActivityFeedCardComponent],
   template: `
-    @if (activities().length) { <p class="provider-key" aria-label="Provider icon key">Provider icons: <b>S</b> summary · <b>✓</b> detail · <b>?</b> not checked · <b>!</b> needs attention</p> }
     @if (compact()) {
+      @if (activities().length) { <p class="provider-key" aria-label="Provider icon key">Provider icons: <b>S</b> summary · <b>✓</b> detail · <b>?</b> not checked · <b>!</b> needs attention</p> }
       <div class="table-scroll" tabindex="0" role="region" aria-label="Compact activity list">
         <table><caption class="visually-hidden">Activities — one row per activity</caption>
           <thead><tr><th scope="col">Date</th><th scope="col">Activity</th><th scope="col">Distance</th><th scope="col">Pace / speed</th><th scope="col">Time</th><th scope="col">Avg HR</th><th scope="col">Ascent</th><th scope="col">Providers</th></tr></thead>
@@ -29,11 +29,19 @@ import { compactActivityMetrics, startTime, title, displayedSubtype } from './ac
         </table>
       </div>
     } @else {
-    <div class="activity-list">
-      @for (activity of activities(); track activity.id) {
-        <sportos-activity-card [activity]="activity" />
+      @for (day of days(); track day.date) {
+        <section class="day" [attr.aria-label]="formatDate(day.date)">
+          <div class="day-header">
+            <h2><time [attr.datetime]="day.date">{{ formatDate(day.date) }}</time></h2>
+            <span>{{ day.items.length }} {{ day.items.length === 1 ? 'activity' : 'activities' }}</span>
+          </div>
+          <div class="activity-list">
+            @for (activity of day.items; track activity.id) {
+              <sportos-activity-feed-card [activity]="activity" />
+            }
+          </div>
+        </section>
       }
-    </div>
     }
   `,
   styles: [`
@@ -51,7 +59,10 @@ import { compactActivityMetrics, startTime, title, displayedSubtype } from './ac
     .row-name { display: inline-block; max-width: 170px; overflow: hidden; text-overflow: ellipsis; }
     .number { font-variant-numeric: tabular-nums; }
     .provider-key { margin: 0 0 10px; color: var(--text-muted); font-size: 11px; }.provider-key b { color: var(--text-secondary); }
-    .activity-list { display: grid; gap: 10px; }
+    .day + .day { margin-top: 20px; }
+    .day-header { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; margin: 0 2px 8px; color: var(--text-secondary); font-size: 12px; }
+    .day-header h2 { font-size: inherit; margin: 0; }
+    .activity-list { display: grid; gap: 8px; }
   `],
 })
 export class ActivityListComponent {
@@ -59,6 +70,7 @@ export class ActivityListComponent {
 
   readonly activities = input.required<Activity[]>();
   readonly compact = input(false);
+  readonly days = computed(() => activityDays(this.activities()));
   readonly compactActivityMetrics = compactActivityMetrics;
   readonly startTime = startTime;
   readonly title = title;
