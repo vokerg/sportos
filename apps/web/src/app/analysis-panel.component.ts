@@ -34,12 +34,12 @@ type AnalysisState = 'idle' | 'loading' | 'ready' | 'error';
         <label class="question">Question
           <textarea rows="3" maxlength="500" required [value]="question()" (input)="question.set($any($event.target).value)" aria-describedby="analysis-question-help"></textarea>
         </label>
-        <p id="analysis-question-help" class="help">Questions may ask for observations or explanations. Requests to change official data are refused.</p>
+        <p id="analysis-question-help" class="help">Ask about your training or scores. Analysis is read-only.</p>
         <button type="submit" [disabled]="state() === 'loading'">Analyze cited records</button>
       </form>
 
       @if (state() === 'loading') {
-        <p role="status" aria-live="polite">Reading official records and preparing guidance…</p>
+        <p role="status" aria-live="polite">Analysing your training…</p>
       } @else if (state() === 'error') {
         <p class="state-message error" role="alert">{{ errorMessage() }}</p>
       } @else if (state() === 'ready') {
@@ -48,7 +48,7 @@ type AnalysisState = 'idle' | 'loading' | 'ready' | 'error';
             <h3 id="generated-guidance-title">Generated guidance</h3>
             <p class="help">Generator: {{ generatorLabel(answer) }}. Guidance may be incomplete or wrong; verify it against the cited official evidence below.</p>
             @if (answer.status === 'refused') {
-              <p class="state-message warning">The request was refused because it asked this read-only surface to change authoritative data.</p>
+              <p class="state-message warning">Analysis cannot change saved data.</p>
             }
             <div class="answer-grid">
               <div>
@@ -92,7 +92,7 @@ type AnalysisState = 'idle' | 'loading' | 'ready' | 'error';
                 }
               </ul>
             } @else {
-              <p>No official record was read for this refused request.</p>
+              <p>No records read.</p>
             }
             <p class="audit">Audit reference: <code>{{ answer.auditId }}</code></p>
           </section>

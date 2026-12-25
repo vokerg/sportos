@@ -1,11 +1,15 @@
-import type { ImportDiagnostic, ImportJob } from './imports.models';
+import type { ImportBatchHistoryItem, ImportDiagnostic, ImportJob } from './imports.models';
+
+export function importSourceLabel(sourceKind: ImportBatchHistoryItem['sourceKind']): string {
+  return { xlsx: 'Excel', google_sheets: 'Google Sheets', strava: 'Strava', garmin: 'Garmin', fit: 'FIT', manual: 'Manual entry' }[sourceKind];
+}
 
 export type ImportRequestState = 'idle' | 'loading' | 'loaded' | 'error';
 
 export function importDiagnosticLocation(diagnostic: ImportDiagnostic): string {
   if (diagnostic.sheetName && diagnostic.rowIndex) return `${diagnostic.sheetName} row ${diagnostic.rowIndex}`;
   if (diagnostic.sheetName) return diagnostic.sheetName;
-  return 'Batch-level diagnostic';
+  return 'Import diagnostic';
 }
 
 export function importDiagnosticKey(diagnostic: ImportDiagnostic): string {
@@ -32,9 +36,19 @@ export function importJobSuccessMessage(job: ImportJob): string {
     const inserted = safeCount(result.garminInserted);
     const unchanged = safeCount(result.garminUnchanged);
     const updated = safeCount(result.garminUpdated);
-    return `Garmin staging completed: ${garminObservations} observations (${inserted} new, ${updated} updated, ${unchanged} unchanged) and ${warnings} warnings. Scores were not recalculated.`;
+    const counts = [`${garminObservations} ${garminObservations === 1 ? 'record' : 'records'}`];
+    if (inserted) counts.push(`${inserted} new`);
+    if (updated) counts.push(`${updated} updated`);
+    if (unchanged) counts.push(`${unchanged} unchanged`);
+    if (warnings) counts.push(`${warnings} ${warnings === 1 ? 'warning' : 'warnings'}`);
+    return `Garmin import complete. ${counts.join(' · ')}. Scores unchanged.`;
   }
-  return `Import completed: ${dailyRows} daily rows, ${activities} activities, ${performanceEvents} performance events, and ${warnings} warnings.`;
+  const counts: string[] = [];
+  if (dailyRows) counts.push(`${dailyRows} ${dailyRows === 1 ? 'day' : 'days'}`);
+  if (activities) counts.push(`${activities} ${activities === 1 ? 'activity' : 'activities'}`);
+  if (performanceEvents) counts.push(`${performanceEvents} ${performanceEvents === 1 ? 'result' : 'results'}`);
+  if (warnings) counts.push(`${warnings} ${warnings === 1 ? 'warning' : 'warnings'}`);
+  return counts.length ? `Import complete. ${counts.join(' · ')}.` : 'Import complete.';
 }
 
 export function isActiveImportJob(job: ImportJob | null): boolean {

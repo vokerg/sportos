@@ -8,6 +8,7 @@ import {
   importDiagnosticKey,
   importDiagnosticLocation,
   importJobSuccessMessage,
+  importSourceLabel,
   isActiveImportJob,
   isTerminalImportJob,
 } from './import-workflow.view-model';
@@ -48,14 +49,14 @@ describe('import workflow view model', () => {
   it('derives stable diagnostic display labels and keys', () => {
     expect(importDiagnosticLocation(diagnostic)).toBe('Sheet1 row 3');
     expect(importDiagnosticLocation({ ...diagnostic, rowIndex: null })).toBe('Sheet1');
-    expect(importDiagnosticLocation({ ...diagnostic, sheetName: null, rowIndex: null })).toBe('Batch-level diagnostic');
+    expect(importDiagnosticLocation({ ...diagnostic, sheetName: null, rowIndex: null })).toBe('Import diagnostic');
     expect(importDiagnosticKey(diagnostic)).toContain('ROW_SKIPPED');
     expect(importDiagnosticKey(diagnostic)).toContain('Sheet1');
   });
 
   it('summarizes terminal import results without authoritative calculations', () => {
     expect(importJobSuccessMessage(job)).toBe(
-      'Import completed: 2 daily rows, 13 activities, 1 performance events, and 1 warnings.',
+      'Import complete. 2 days · 13 activities · 1 result · 1 warning.',
     );
     expect(isTerminalImportJob(job)).toBe(true);
     expect(isActiveImportJob({ ...job, status: 'queued' })).toBe(true);
@@ -75,7 +76,13 @@ describe('import workflow view model', () => {
         garminUnchanged: 4,
         warnings: [],
       },
-    })).toBe('Garmin staging completed: 12 observations (7 new, 1 updated, 4 unchanged) and 0 warnings. Scores were not recalculated.');
+    })).toBe('Garmin import complete. 12 records · 7 new · 1 updated · 4 unchanged. Scores unchanged.');
+  });
+
+  it('uses familiar source names and omits empty import counts', () => {
+    expect(importSourceLabel('strava')).toBe('Strava');
+    expect(importSourceLabel('manual')).toBe('Manual entry');
+    expect(importJobSuccessMessage({ ...job, result: { activities: 1, warnings: [] } })).toBe('Import complete. 1 activity.');
   });
 
   it('keeps duplicate upload guidance actionable and path-free', () => {

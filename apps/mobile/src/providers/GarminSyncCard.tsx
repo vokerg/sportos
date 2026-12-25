@@ -32,18 +32,18 @@ export function GarminSyncCard(){
    else job=garminJob(await api.mutate(kind==='sync'?'/garmin/sync':'/garmin/jobs/'+saved!.id+'/'+kind),{operation:'sync'});
    const result=await trackGarminJob(api,job,{operation:'sync'},next=>{setJob(next);setMessage(garminJobMessage(next))});
    return {job:result,connection:connection(await api.read('/garmin/connection'))};
-  },result=>{setJob(result.job);setData(result.connection)},'Garmin request could not be confirmed. Check status before trying again.');
+  },result=>{setJob(result.job);setData(result.connection)},'Garmin status unknown. Check status before retrying.');
  };
  return <Card title="Garmin">
-  {data?.cursor?<Body subdued>Cursor: {displayDate(data.cursor.date)} · {displayDateTime(data.cursor.at)}</Body>:null}
-  {data&&!data.enabled?<Body subdued>{data.reason==='worker_offline'?'Garmin worker is offline.':'Connect or reconnect Garmin on your workstation.'}</Body>:null}
-  {current?<Body>Garmin {current.status}{current.operation==='sync'?' · '+(current.processedDays??0)+' / '+(current.totalDays??0)+' days':''}</Body>:null}
+  {data?.cursor?<Body subdued>Last sync day: {displayDate(data.cursor.date)} · {displayDateTime(data.cursor.at)}</Body>:null}
+  {data&&!data.enabled?<Body subdued>{data.reason==='worker_offline'?'Garmin sync is unavailable.':'Connect or reconnect Garmin on your workstation.'}</Body>:null}
+  {current?<Body>Garmin {current.status}{current.operation==='sync'&&activeGarminJob(current)&&(current.totalDays??0)>0?' · '+(current.processedDays??0)+' of '+current.totalDays+' days':''}</Body>:null}
   {message?<Body subdued>{message}</Body>:null}
   <Action title={operation.busy?'Syncing Garmin…':'Sync Garmin'} disabled={operation.busy||!!operation.error||!data?.enabled||activeGarminJob(current)} onPress={()=>action('sync')}/>
-  {current?.operation==='sync'&&activeGarminJob(current)?<><Action title="Check Garmin job" secondary disabled={operation.busy} onPress={()=>action('check')}/><Action title="Cancel Garmin sync" secondary disabled={cancellation.busy} onPress={cancel}/></>:null}
+  {current?.operation==='sync'&&activeGarminJob(current)?<><Action title="Check progress" secondary disabled={operation.busy} onPress={()=>action('check')}/><Action title="Cancel Garmin sync" secondary disabled={cancellation.busy} onPress={cancel}/></>:null}
   {current?.operation==='sync'&&['failed','cancelled'].includes(current.status)?<Action title="Retry Garmin sync" disabled={operation.busy||!data?.enabled} onPress={()=>action('retry')}/>:null}
   {operation.error?<Body subdued>{operation.error}</Body>:null}{cancellation.error?<Body subdued>{cancellation.error}</Body>:null}
   <Action title="Check Garmin status" secondary disabled={operation.busy} onPress={load}/>
-  <Body subdued>Refresh from the cursor day through today, including late uploads and steps. Repeat any time; scores stay unchanged.</Body>
+  <Body subdued>Sync recent uploads and steps. Recalculate to update scores.</Body>
  </Card>;
 }

@@ -20,7 +20,7 @@ import { ImportUploadComponent } from './import-upload.component';
       <div class="section-heading">
         <div>
           <h2>Imports</h2>
-          <p class="help">Upload a supported workbook or Garmin CSV, then follow its durable job, provenance batch, affected dates, and row diagnostics.</p>
+          <p class="help">Upload an Excel workbook or Garmin CSV.</p>
         </div>
       </div>
 

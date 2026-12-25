@@ -234,6 +234,13 @@ Canonical Activities represent training history from `activities`. Daily Log and
 - For frontend-only work, run the smallest relevant Vitest files and `pnpm --filter @sportos/web typecheck`. Run `pnpm --filter @sportos/web build` when templates, lazy routes, providers, or bundling integration changed.
 - Do not routinely run migrations, backend/database integrations, worker/importer suites, or the full repository matrix for frontend-only refactors. Broaden validation only when the change crosses runtime/package boundaries or targeted evidence is insufficient.
 
+## Interface copy
+
+- Apply the `ux-writing` skill to user-facing text when available. Use short, specific labels and remove captions that repeat headings or controls.
+- Use training and athlete terminology. Keep job internals, storage terminology, and technical counters in relevant diagnostics.
+- Preserve meaningful scoring rules, data provenance, uncertainty, source coverage, privacy, error recovery, and destructive-action consequences.
+- Review changed copy in the rendered app and update tests that assert wording.
+
 ## Common commands
 
 ```bash

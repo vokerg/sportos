@@ -59,13 +59,13 @@ import { localCalendarDate } from '../../../shared/util/analytics-query-state';
         }
       </div>
       <aside class="policy-note"><h2>A few things to know</h2>
-        <p>Each activity qualifies for a bonus on its own. Faster tiers replace lower tiers within the same ladder.</p>
-        <p>Walking is kept in your activity history without activity points. Its steps can still count toward your daily steps.</p>
+        <p>Bonuses apply per activity. Only the highest qualifying tier counts.</p>
+        <p>Walks earn no activity points. Steps still count.</p>
         <p>Imported spreadsheet totals stay authoritative until you explicitly recalculate or edit that day. Use the daily score breakdown to see which rule versions produced a saved score.</p>
       </aside>
       @if (rules().length) {
         <details class="versions card"><summary>Rule versions & history <span>{{ rules().length }} versions</span></summary>
-          <p>Current rules are shown above. Earlier and scheduled versions remain here for reference; a saved score keeps its original rule references.</p>
+          <p>Past and scheduled rules. Saved scores keep their original rules.</p>
           <div class="table-wrap"><table><thead><tr><th scope="col">Rule</th><th scope="col">Version</th><th scope="col">Status</th><th scope="col">Effective dates</th></tr></thead>
             <tbody>@for (rule of rules(); track rule.id) {
               <tr><td><strong>{{ rule.name }}</strong><small>{{ rule.guide.label }} · {{ rule.guide.award }}</small><code>{{ rule.code }}</code></td>

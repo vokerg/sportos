@@ -8,7 +8,7 @@ import { Component, input, output } from '@angular/core';
       <div>
         <span class="recalculation-label">Explicit recalculation</span>
         <strong>Calculate a date from Strava activities</strong>
-        <small>Use this when a daily ledger row is missing. Existing imported rows can also be recalculated from the details panel.</small>
+        <small>Calculate missing daily scores. Recalculate imported scores from the day page.</small>
       </div>
       <label>Date <input type="date" [value]="date()" (input)="dateChange.emit($any($event.target).value)" /></label>
       <button type="button" [disabled]="working() || !date()" (click)="recalculate.emit()">

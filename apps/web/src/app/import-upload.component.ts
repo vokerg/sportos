@@ -9,8 +9,8 @@ import type { UploadWorkbookKind } from './features/imports/model/imports.models
   template: `
     <section class="upload-panel" aria-labelledby="upload-heading">
       <div>
-        <h3 id="upload-heading">Upload data file</h3>
-        <p class="privacy-note">Maximum 20 MB. Garmin CSV uploads are staged only and do not recalculate scores until you explicitly recalculate a day.</p>
+        <h3 id="upload-heading">Upload file</h3>
+        <p class="privacy-note">Max 20 MB. Garmin CSV scores change only when you recalculate a day.</p>
       </div>
       <div class="upload-fields">
         <label>
@@ -20,9 +20,9 @@ import type { UploadWorkbookKind } from './features/imports/model/imports.models
             (ngModelChange)="setWorkbookKind($event)"
             name="workbookKind"
             [disabled]="loading()">
-            <option value="my_sport">Daily ledger (my_sport)</option>
-            <option value="run_db">Running performance database</option>
-            <option value="garmin_csv">Garmin report (CSV, staging only)</option>
+            <option value="my_sport">Daily scores (Excel)</option>
+            <option value="run_db">Running results (Excel)</option>
+            <option value="garmin_csv">Garmin report (CSV)</option>
           </select>
         </label>
         <label>
@@ -39,7 +39,7 @@ import type { UploadWorkbookKind } from './features/imports/model/imports.models
         <p class="selected-file">Selected: <strong>{{ selectedFilename() }}</strong></p>
       }
       <button type="button" (click)="uploadRequested.emit(fileInput)" [disabled]="loading() || !hasSelectedFile()">
-        {{ loading() ? 'Upload or import in progress…' : 'Upload and queue' }}
+        {{ loading() ? 'Importing…' : 'Import file' }}
       </button>
       @if (uploadProgress() !== null) {
         <div class="upload-progress" aria-live="polite">

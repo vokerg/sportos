@@ -20,7 +20,7 @@ import {
         <div>
           <span class="section-label">Raw provenance</span>
           <h4 id="day-source-title">Workbook, manual and Strava records</h4>
-          <p class="section-help">Garmin Connect records are retained separately and can be inspected in the Garmin section below. Garmin CSV records appear here.</p>
+          <p class="section-help">Garmin Connect records appear below. This section includes Garmin CSV imports.</p>
         </div>
         <strong class="count-badge">{{ records.length }}</strong>
       </div>

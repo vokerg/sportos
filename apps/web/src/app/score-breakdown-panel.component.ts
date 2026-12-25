@@ -57,7 +57,6 @@ import { formatScoreDate } from './score-breakdown.view-model';
           <span class="state-icon" aria-hidden="true">✦</span>
           <div>
             <strong>Select View details on a daily row.</strong>
-            <span>The score, contributing activities, and source will appear here.</span>
           </div>
         </div>
       } @else if (state() === 'loading') {

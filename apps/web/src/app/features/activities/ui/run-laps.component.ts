@@ -9,20 +9,20 @@ import { runLapChart, type LapSource, type RunLaps } from '../model/run-laps.mod
   selector:'sportos-run-laps', standalone:true, imports:[NgxEchartsDirective],
   template:`
     <section class="card" aria-labelledby="run-laps-title">
-      <div class="heading"><div><h2 id="run-laps-title">Run laps</h2><p>Recorded lap splits from retained provider data.</p></div>
+      <div class="heading"><div><h2 id="run-laps-title">Run laps</h2><p>Recorded laps.</p></div>
         <div class="actions" role="group" aria-label="Lap data source">
           @for (provider of sources; track provider) { <button type="button" [attr.aria-pressed]="source() === provider" (click)="load.emit(provider)">{{ provider === 'strava' ? 'Strava' : 'Garmin' }}</button> }
           <button type="button" [disabled]="state() === 'loading'" (click)="load.emit(source())">{{ state() === 'loading' ? 'Loading…' : state() === 'idle' ? 'Load laps' : 'Reload laps' }}</button>
         </div>
       </div>
-      @if (state() === 'idle') { <p>Load retained laps to view split times, pace and heart rate.</p> }
+      @if (state() === 'idle') { <p>Load laps to view pace and heart rate.</p> }
       @else if (state() === 'loading') { <p role="status">Reading retained {{ source() }} laps…</p> }
       @else if (state() === 'error' || state() === 'missing') { <p role="alert">Could not read retained {{ source() }} laps. Use Fetch detail under Provider data if missing, then retry.</p> }
       @else {
         @if (data().rows.length) {
           <p>{{ data().rows.length }} recorded {{ source() === 'strava' ? 'Strava' : 'Garmin' }} laps. Laps may have different distances and include recovery intervals.</p>
-          @if (source() === 'garmin') { <p>Garmin overview shows up to 100 laps; completeness is not verified.</p> }
-          @if (data().bounded) { <p role="alert">The display limit was reached. This view may omit later laps.</p> }
+          @if (source() === 'garmin') { <p>Garmin overview: up to 100 laps.</p> }
+          @if (data().bounded) { <p role="alert">Later laps may be missing.</p> }
           @if (chart(); as chart) { <div echarts [theme]="colorScheme.chartTheme()" [options]="chart.options" [notMerge]="true" [style.height.px]="chart.height" role="img" aria-label="Running pace per kilometre and average heart rate by recorded lap"></div> }
           <div class="table-scroll"><table><thead><tr><th scope="col">Lap</th><th scope="col">Distance</th><th scope="col">Split</th><th scope="col">Elapsed</th><th scope="col">Pace /km</th><th scope="col">Avg HR</th></tr></thead><tbody>
             @for (lap of data().rows; track lap.row) { <tr><td>{{ lap.row }}</td><td>{{ metres(lap.distanceM) }}</td><td>{{ splitTime(lap.durationS) }} <small>{{ lap.durationBasis }}</small></td><td>{{ splitTime(lap.elapsedS) }}</td><td>{{ duration(lap.paceSPerKm) }}</td><td>{{ lap.heartRate === null ? '—' : round(lap.heartRate) + ' bpm' }}</td></tr> }

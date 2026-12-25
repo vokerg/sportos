@@ -93,9 +93,9 @@ const METRICS = Object.keys(RECORD_METRIC_LABELS) as RecordMetric[];
               <div>
                 <h2>{{ sportTitle() }} · All time</h2>
                 @if (view() === 'running') {
-                  <p>Fastest retained times by distance, from historical records and measured efforts.</p>
+                  <p>Fastest times by distance.</p>
                 } @else {
-                  <p>Fastest elapsed times for full sessions within 1% of each distance.</p>
+                  <p>Fastest full-session times within 1% of each distance.</p>
                 }
               </div>
               @if (view() === 'running') { <a routerLink="/run-lab">Open Run Lab →</a> }

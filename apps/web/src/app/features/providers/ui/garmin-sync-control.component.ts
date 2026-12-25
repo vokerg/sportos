@@ -16,10 +16,10 @@ import { GarminSyncStore } from '../state/garmin-sync.store';
       }
       @if (store.connection(); as connection) {
         @if (!connection.enabled && !store.active()) {
-          <small>{{ connection.reason === 'worker_offline' ? 'Garmin worker is offline.' : connection.reason === 'reauthorization_required' ? 'Garmin needs reconnecting.' : 'Garmin is not connected.' }}</small>
+          <small>{{ connection.reason === 'worker_offline' ? 'Garmin sync is unavailable.' : connection.reason === 'reauthorization_required' ? 'Garmin needs reconnecting.' : 'Garmin is not connected.' }}</small>
         }
         @if (detailed() && connection.cursor; as cursor) {
-          <small>Garmin cursor: {{ formatDate(cursor.date) }} · {{ timestamp(cursor.at, connection.timeZone) }}</small>
+          <small>Last sync day: {{ formatDate(cursor.date) }} · {{ timestamp(cursor.at, connection.timeZone) }}</small>
         }
       }
       @if (store.job(); as job) {
@@ -59,7 +59,7 @@ import { GarminSyncStore } from '../state/garmin-sync.store';
         <button type="button" class="secondary" (click)="store.refreshStatus()">Check status</button>
       }
       @if (detailed()) {
-        <p>Refresh from the cursor day through today, including final steps and late uploads. Repeating sync today is supported. Fetching a newer day advances the cursor; re-fetching an already covered day leaves it unchanged. Scores change only with Recalculate.</p>
+        <p>Sync recent uploads and steps. You can repeat sync today. Recalculate to update scores.</p>
       }
     </div>`,
   styles: [`

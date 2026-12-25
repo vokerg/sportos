@@ -2,7 +2,7 @@ import { Component, input, output } from '@angular/core';
 import type { ImportBatchDetail } from './features/imports/model/imports.models';
 import { formatDate, formatDateTime } from './date-time';
 import { ImportDiagnosticsComponent } from './import-diagnostics.component';
-import type { ImportRequestState } from './import-workflow.view-model';
+import { importSourceLabel, type ImportRequestState } from './import-workflow.view-model';
 
 @Component({
   selector: 'sportos-import-batch-detail',
@@ -10,7 +10,7 @@ import type { ImportRequestState } from './import-workflow.view-model';
   imports: [ImportDiagnosticsComponent],
   template: `
     @if (state() === 'loading') {
-      <p class="state-message" aria-live="polite">Loading batch details…</p>
+      <p class="state-message" aria-live="polite">Loading import details…</p>
     } @else if (state() === 'error') {
       <div class="state-message error-message" role="alert">
         <p>{{ errorMessage() }}</p>
@@ -21,15 +21,15 @@ import type { ImportRequestState } from './import-workflow.view-model';
         <section class="batch-detail" aria-label="Selected import batch details">
           <div class="detail-heading">
             <div>
-              <h3>{{ selected.batch.filename || selected.batch.source }}</h3>
-              <p>{{ selected.batch.source }} · {{ selected.batch.sourceKind }}</p>
+              <h3>{{ selected.batch.filename || importSourceLabel(selected.batch.sourceKind) }}</h3>
+              @if (selected.batch.filename) { <p>{{ importSourceLabel(selected.batch.sourceKind) }}</p> }
             </div>
             <span [class]="'status status-' + selected.batch.status">{{ selected.batch.status }}</span>
           </div>
 
           <dl class="detail-counts">
             <div><dt>Rows</dt><dd>{{ selected.batch.rowCount }}</dd></div>
-            <div><dt>Normalized</dt><dd>{{ selected.batch.normalizedCount }}</dd></div>
+            <div><dt>Processed</dt><dd>{{ selected.batch.normalizedCount }}</dd></div>
             <div><dt>Warnings</dt><dd>{{ selected.batch.warningCount }}</dd></div>
             <div><dt>Errors</dt><dd>{{ selected.batch.errorCount }}</dd></div>
           </dl>
@@ -38,14 +38,14 @@ import type { ImportRequestState } from './import-workflow.view-model';
             <div class="failure-guidance" role="alert">
               <strong>Import failed during {{ selected.batch.failure.phase }}.</strong>
               <p>{{ selected.batch.failure.message }}</p>
-              <p>Correct the workbook or retry its failed job. Every attempt remains inspectable.</p>
+              <p>Correct the workbook or retry the import.</p>
             </div>
           }
 
           <div class="detail-section">
             <h4>Affected dates</h4>
             @if (selected.batch.affectedDates.length === 0) {
-              <p>No canonical dates were recorded for this batch.</p>
+              <p>No dates imported.</p>
             } @else {
               <div class="date-links">
                 @for (date of selected.batch.affectedDates; track date) {
@@ -110,6 +110,7 @@ import type { ImportRequestState } from './import-workflow.view-model';
   `],
 })
 export class ImportBatchDetailComponent {
+  readonly importSourceLabel = importSourceLabel;
   readonly state = input<ImportRequestState>('idle');
   readonly detail = input<ImportBatchDetail | null>(null);
   readonly errorMessage = input<string | null>(null);

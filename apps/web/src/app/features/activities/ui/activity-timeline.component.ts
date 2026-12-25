@@ -14,7 +14,7 @@ import { timelineOptions, timelineReason, type ActivityTimeline, type TimelineSo
         </div>
       </div>
       @if (state() === 'idle') {
-        <div class="empty"><p>View the retained timeline for this activity.</p><button type="button" (click)="load.emit(source())">Show graph</button></div>
+        <div class="empty"><button type="button" (click)="load.emit(source())">Show graph</button></div>
       } @else if (state() === 'loading') { <p class="empty" role="status">Loading {{ source() === 'strava' ? 'Strava' : 'Garmin' }} graph…</p> }
       @else if (state() === 'error') { <p role="alert">Could not load the graph. <button type="button" (click)="load.emit(source())">Try again</button></p> }
       @else { @if (data(); as data) {

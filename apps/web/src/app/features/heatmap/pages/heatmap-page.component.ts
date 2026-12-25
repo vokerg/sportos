@@ -15,8 +15,8 @@ import type { HeatmapDataset } from '../model/heatmap-geometry';
   template: `
     <section class="heatmap-page">
       <header>
-        <div><span class="page-kicker">Training geography</span><h1>My heatmap</h1>
-          <p>Private routes from retained activity GPS. Summary routes are approximate; explicitly retained high-resolution GPS is shown when safely available.</p>
+        <div><h1>My heatmap</h1>
+          <p>Private GPS routes from your activities. Summary routes are approximate.</p>
         </div>
         <a routerLink="/activities">Activities ↗</a>
       </header>
@@ -63,7 +63,7 @@ import type { HeatmapDataset } from '../model/heatmap-geometry';
       @if (mapError()) {
         <div class="notice error" role="alert">The map could not be displayed. <button type="button" (click)="retryMap()">Retry map</button></div>
       }
-      @if (tilesFailed()) { <p class="notice">OpenStreetMap tiles may be unavailable; retained route geometry is still private and unchanged.</p> }
+      @if (tilesFailed()) { <p class="notice">Map tiles unavailable. Your routes are still saved.</p> }
       <div class="map-wrap">
         <div #mapCanvas class="map" role="region" tabindex="0" aria-label="Personal activity density heatmap"></div>
         @if (store.state() !== 'ready') { <div class="map-placeholder">{{ store.state() === 'loading' ? 'Loading complete coverage…' : 'No map to show' }}</div> }

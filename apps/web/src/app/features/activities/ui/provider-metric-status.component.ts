@@ -19,7 +19,7 @@ import { ProviderIconComponent } from '../../../shared/ui/provider-icon.componen
         @if (expanded() && status.linked) {
           <small>{{ status.valueCount }} metrics · {{ status.missingCount }} optional metrics absent · {{ status.rejectedCount }} fields rejected</small>
           @if (status.lastProjectedAt) { <small>Last normalized {{ formatDateTime(status.lastProjectedAt) }}</small> }
-          @if (status.failureCategory) { <small>Retained evidence is safe. Retry normalization.</small> }
+          @if (status.failureCategory) { <small>Source data is saved. Retry processing.</small> }
         }
       </span>
       }

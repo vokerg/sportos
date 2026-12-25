@@ -12,7 +12,7 @@ type ExportState = 'idle' | 'loading' | 'ready' | 'error';
   template: `
     <section class="card" aria-labelledby="export-title">
       <h2 id="export-title">Canonical export</h2>
-      <p class="help">Download versioned canonical daily, activity, performance, reconciliation, and provenance data. Raw workbook cells, formulas, upload hashes, storage keys, and server paths are excluded.</p>
+      <p class="help">Download daily scores, activities, performance and source references. Raw files and private storage details are excluded.</p>
       <form class="filter-bar" (submit)="export(); $event.preventDefault()" aria-label="Canonical export range">
         <label>From <input type="date" required [value]="from()" (input)="from.set($any($event.target).value)" /></label>
         <label>To <input type="date" required [value]="to()" (input)="to.set($any($event.target).value)" /></label>

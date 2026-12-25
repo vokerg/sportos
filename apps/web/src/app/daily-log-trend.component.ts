@@ -12,7 +12,7 @@ import { dailyLogChartOptions, dailyLogRowAtChartIndex } from './daily-log.view-
   template: `
     <div class="mobile-chart-intro">
       <strong>Daily score trend</strong>
-      <span>Latest days · move the slider to browse older scores</span>
+      <span>Slide to browse older scores.</span>
     </div>
     <div
       class="daily-chart"

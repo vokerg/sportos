@@ -5,10 +5,10 @@ import { ChatStore } from '../state/chat.store';
   selector: 'sportos-chat-page', standalone: true, imports: [RouterLink], providers: [ChatStore],
   template: `
     <section class="chat-page" aria-labelledby="chat-title">
-      <header><div><p class="eyebrow">YOUR TRAINING, IN CONTEXT</p><h2 id="chat-title">Chat with SportOS</h2></div>
+      <header><div><h2 id="chat-title">Chat with SportOS</h2></div>
         <button class="secondary" (click)="store.clear()" [disabled]="!store.turns().length && !store.pending()">New chat</button></header>
-      <p class="intro">Explore your training history, recent volume and personal bests. Answers use retained SportOS evidence, with sources you can inspect.</p>
-      <p class="help">Generated guidance can be wrong. Chat reads data only. <a routerLink="/analysis">Daily score analysis</a></p>
+      <p class="intro">Ask about your training history. Answers include sources.</p>
+      <p class="help">AI can make mistakes. Chat is read-only. <a routerLink="/analysis">Daily score analysis</a></p>
       @if (!store.turns().length && !store.pending()) {
         <div class="starters" aria-label="Suggested questions">
           @for (prompt of prompts; track prompt) { <button class="secondary" (click)="store.send(prompt)">{{ prompt }}</button> }
@@ -18,7 +18,7 @@ import { ChatStore } from '../state/chat.store';
         @for (turn of store.turns(); track turn) {
           <article class="turn"><div class="question"><span class="eyebrow">YOU</span><p>{{ turn.question }}</p></div>
             <div class="answer"><p class="eyebrow">SPORTOS · {{ turn.answer.model || 'SAFE FALLBACK' }}</p>
-              @if (turn.answer.status === 'fallback') { <p class="notice" role="status">The model could not complete this answer. Try a narrower question or try again.</p> }
+              @if (turn.answer.status === 'fallback') { <p class="notice" role="status">Could not complete the answer. Try again or ask a narrower question.</p> }
               @for (item of turn.answer.guidance.observations; track $index) { <p>{{ item.text }} <small>{{ item.citationKeys.join(', ') }}</small></p> }
               @if (turn.answer.guidance.uncertainty.length) { <h3>What to keep in mind</h3>
                 @for (item of turn.answer.guidance.uncertainty; track $index) { <p class="help">{{ item.text }}</p> }
@@ -33,13 +33,13 @@ import { ChatStore } from '../state/chat.store';
             </div>
           </article>
         }
-        @if (store.pending(); as question) { <div class="question"><span class="eyebrow">YOU</span><p>{{ question }}</p></div><p role="status">Reading your training evidence…</p> }
+        @if (store.pending(); as question) { <div class="question"><span class="eyebrow">YOU</span><p>{{ question }}</p></div><p role="status">Reading your training data…</p> }
       </div>
       @if (store.error()) { <p role="alert" class="notice">{{ store.error() }}</p> }
       <form (submit)="store.send(); $event.preventDefault()">
         <label for="chat-question">Ask about your training</label>
         <textarea id="chat-question" rows="3" maxlength="2000" required [disabled]="!!store.pending()" [value]="store.question()" (input)="store.question.set($any($event.target).value)" placeholder="How has my running volume changed over the last three months?"></textarea>
-        <div class="actions"><small>Conversation stays in this page’s memory. New chat clears it.</small>
+        <div class="actions"><small>New chat clears this conversation.</small>
           @if (store.pending()) { <button type="button" class="secondary" (click)="store.cancel()">Cancel</button> }
           @else { <button type="submit" [disabled]="!store.question().trim()">Send question</button> }
         </div>

@@ -23,7 +23,6 @@ import {
         <div>
           <span class="section-label">Training</span>
           <h4 id="day-activities-title">Activities</h4>
-          <p class="section-help">Daily totals are shown above. Garmin links enrich the same activity.</p>
         </div>
         <strong class="count-badge">{{ activities().length }}</strong>
       </div>

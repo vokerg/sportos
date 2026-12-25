@@ -37,7 +37,7 @@ export function AnalyticsScreen(){
  useFocusEffect(useCallback(()=>{let active=true;setMonths(null);setHistory(null);setZoom(null);setSelected(null);setValuePage(0);setError(null);setBusy(true);
   void read<unknown>(mode==='rolling'?historyPath(localToday()):analyticsPath({mode,...range,metric,window})).then(raw=>{
    if(!active)return;if(mode==='monthly')setMonths(projectMonthly(raw));else { projectHistory(raw,'score',30);setHistory(raw); }
-  }).catch(()=>{if(active)setError('Could not load analytics. Check your range and connection, then retry.');}).finally(()=>{if(active)setBusy(false);});return()=>{active=false;};
+  }).catch(()=>{if(active)setError('Could not load analytics. Check the range or try again.');}).finally(()=>{if(active)setBusy(false);});return()=>{active=false;};
  },[read,mode,mode==='monthly'?range:null,revision]));
  const fullRolling=useMemo(()=>{try{return history===null?null:projectHistory(history,metric,window);}catch{return null;}},[history,metric,window]);
  const visibleRolling=useMemo(()=>{
@@ -68,7 +68,7 @@ export function AnalyticsScreen(){
   </Card>
   {mode==='rolling'?<Choices items={WINDOWS.map(n=>n+' day window')} selected={window+' day window'} onSelect={s=>setWindow(parseInt(s))}/>:null}
   <Choices items={mode==='rolling'?['total','average','activeDays']:['total','average']} selected={measure} onSelect={setMeasure}/>
-  <Body subdued>{mode==='rolling'?'Daily trailing windows; average uses all calendar days in the window. Active days count positive values.':'Calendar month totals; average uses recorded days. Distances and points are separate below.'} Values are persisted API truth. Today and partial windows may be incomplete.</Body>
+  <Body subdued>{mode==='rolling'?'Rolling averages use all calendar days. Active days have positive values.':'Calendar month totals; average uses recorded days. Distances and points are separate below.'} Values are persisted API truth. Today and partial windows may be incomplete.</Body>
   {busy?<StatusPanel kind="loading" message="Reading canonical analytics…"/>:null}
   {history!==null&&fullRolling===null?<StatusPanel kind="error" message="Analytics response could not be read." retry={()=>setRevision(n=>n+1)}/>:null}
   <Action title="Refresh data" secondary disabled={busy} onPress={()=>setRevision(n=>n+1)}/>
