@@ -106,7 +106,7 @@ import {
                         <p class="calculation-note">The visible formula inputs total {{ formatNumber(imported.inputTotal ?? 0) }}; the cached workbook <code>All</code> value is {{ formatNumber(entry.points) }}.</p>
                       }
                     } @else if (imported.formula) {
-                      <p class="calculation-note">The formula was retained, but it has no numeric row inputs that SportOS can display.</p>
+                      <p class="calculation-note">Formula available. No numeric inputs recorded.</p>
                     }
                     <p class="calculation-note">This imported <code>All</code> value is authoritative; SportOS does not recalculate or replace the workbook formula during import.</p>
                   </div>

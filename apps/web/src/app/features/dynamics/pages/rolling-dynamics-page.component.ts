@@ -37,7 +37,7 @@ const DEFAULT_ROLLING_QUICK_RANGE: Exclude<QuickRange, 'custom' | 'all'> = '1y';
   providers: [DynamicsStore],
   template: `
     <section class="page-heading" aria-labelledby="dynamics-title">
-      <div><span class="page-kicker">Dynamics</span><h1 id="dynamics-title">Rolling daily change</h1><p>See how trailing windows move every calendar day as new activity enters and old activity expires.</p></div>
+      <div><h1 id="dynamics-title">Rolling daily change</h1></div>
     </section>
 
     <section class="card controls" aria-label="Rolling dynamics controls">
@@ -71,13 +71,13 @@ const DEFAULT_ROLLING_QUICK_RANGE: Exclude<QuickRange, 'custom' | 'all'> = '1y';
         <button type="submit" [disabled]="state() === 'loading'">Apply</button>
         <button type="button" class="secondary" (click)="resetRange()" [disabled]="state() === 'loading'">Reset</button>
       </form>
-      <fieldset><legend>Trailing windows</legend><div class="window-picker">
+      <fieldset><legend>Periods</legend><div class="window-picker">
         @for (window of availableWindows; track window) {
           <label><input type="checkbox" [checked]="windows().includes(window)" (change)="toggleWindow(window, checked($event))"> {{ window }} days</label>
         }
       </div></fieldset>
       @if (selectionMessage()) { <p class="selection-message" role="alert">{{ selectionMessage() }}</p> }
-      <details class="semantics"><summary>How trailing windows work</summary><p>Charts include today, marked Incomplete while Garmin and Strava data may still arrive. Choose an earlier end date for completed days only. Each point uses that date and the preceding N−1 calendar days. Values expire on the exact day they leave the window. Active days counts dates where the selected activity is greater than zero. Coverage reports persisted daily rows; incomplete coverage can understate an avg/day or active-day count.</p></details>
+      <details class="semantics"><summary>How rolling averages work</summary><p>Each point includes the selected number of calendar days ending on that date. Active days have positive values. Missing data can lower averages and active-day counts. Today is incomplete. Choose an earlier end date for completed days only.</p></details>
     </section>
 
     @if (state() === 'loading') {
@@ -85,7 +85,7 @@ const DEFAULT_ROLLING_QUICK_RANGE: Exclude<QuickRange, 'custom' | 'all'> = '1y';
     } @else if (state() === 'error') {
       <section class="card state-card error" role="alert"><p>{{ errorMessage() }}</p><button type="button" (click)="load(true)">Retry</button></section>
     } @else if (state() === 'empty') {
-      <section class="card state-card"><h2>No canonical values</h2><p>This range and its selected lookback contain no recorded values for {{ labels[metric()] }}.</p></section>
+      <section class="card state-card"><h2>No data</h2><p>No recorded values for {{ labels[metric()] }}.</p></section>
     } @else {
       @if (data(); as current) {
         <section class="latest-grid" aria-label="Latest rolling values">
@@ -95,20 +95,20 @@ const DEFAULT_ROLLING_QUICK_RANGE: Exclude<QuickRange, 'custom' | 'all'> = '1y';
         </section>
 
         <section class="card chart-card" aria-labelledby="rolling-chart-title">
-        <div class="section-title"><div><span class="page-kicker">Daily timeline</span><h2 id="rolling-chart-title">{{ labels[current.metric] }}</h2></div><span>{{ formatDate(current.range.from) }} → {{ formatDate(current.range.to) }}</span></div>
-        <p class="chart-help">Scroll or pinch to zoom; drag the range handles to extend or move the visible period. Full history is loaded once. Use Refresh data after recalculation.</p>
+        <div class="section-title"><div><h2 id="rolling-chart-title">{{ labels[current.metric] }}</h2></div><span>{{ formatDate(current.range.from) }} → {{ formatDate(current.range.to) }}</span></div>
+        <p class="chart-help">Scroll or pinch to zoom. Drag the range handles to change the period. Refresh after recalculation.</p>
         <button type="button" class="secondary" (click)="load(true)">Refresh data</button>
         <div echarts [theme]="colorScheme.chartTheme()" (chartInit)="connectChart($event)" class="rolling-chart" [options]="chartOptions()" role="img" [attr.aria-label]="labels[current.metric] + ' rolling daily dynamics'"></div>
         </section>
 
         @for (window of current.windows; track window) {
           <section class="card chart-card" [attr.aria-labelledby]="'contribution-chart-title-' + window">
-          <div class="section-title"><div><span class="page-kicker">Official score mix</span><h2 [id]="'contribution-chart-title-' + window">{{ window }}-day score contribution</h2></div><span>Average points per calendar day</span></div>
-          <p class="chart-help">Each layer shows how much an activity contributes to the official trailing {{ window }}-day average, using the retained ledger components.</p>
+          <div class="section-title"><div><h2 [id]="'contribution-chart-title-' + window">{{ window }}-day score contribution</h2></div><span>Average points per calendar day</span></div>
+          <p class="chart-help">Each layer shows activity points in the {{ window }}-day average.</p>
           @if (hasContribution(window)) {
             <div echarts [theme]="colorScheme.chartTheme()" (chartInit)="connectChart($event)" class="contribution-chart" [options]="contributionChartOptions(window)" role="img" [attr.aria-label]="'Activity contributions to the trailing ' + window + '-day average official score'"></div>
           } @else {
-            <p class="contribution-empty">No official score contributions exist in this range.</p>
+            <p class="contribution-empty">No score contributions in this period.</p>
           }
           </section>
         }
@@ -123,11 +123,11 @@ const DEFAULT_ROLLING_QUICK_RANGE: Exclude<QuickRange, 'custom' | 'all'> = '1y';
             <button type="button" class="secondary" [disabled]="tablePage() + 1 >= pageCount()" (click)="tablePage.set(tablePage() + 1)">Next</button>
             <button type="button" class="secondary" [disabled]="tablePage() + 1 >= pageCount()" (click)="tablePage.set(pageCount() - 1)">Last</button>
           </div>
-          <p class="table-help">Darker colors mean higher values within each metric and window over the table range. Typical positive values receive medium intensity; maxima receive the strongest shade. Uncolored cells are zero or missing.</p>
+          <p class="table-help">Darker cells mean higher values. Uncolored cells are zero or missing.</p>
         @for (window of current.windows; track window) {
           <div class="aggregate-table-block">
-            <div class="section-title"><div><span class="page-kicker">Selected cycle</span><h2 [id]="'rolling-table-title-' + window">{{ window }}-day aggregate averages</h2></div><span>Calendar-day averages</span></div>
-            <p class="table-help">Each row is the rolling calendar-day average for that date. Missing dates remain visible; coverage is shown separately.</p>
+            <div class="section-title"><div><h2 [id]="'rolling-table-title-' + window">{{ window }}-day aggregate averages</h2></div><span>Calendar-day averages</span></div>
+            <p class="table-help">Rolling averages by day. Coverage includes missing dates.</p>
             <div class="table-scroll" tabindex="0" role="region" [attr.aria-labelledby]="'rolling-table-title-' + window"><table>
               <thead><tr><th>Date</th><th>Coverage</th><th>Avg run</th><th>Avg swim</th><th>Avg bike</th><th>Avg steps</th><th>Avg points</th><th>Avg power points</th><th>Avg training points</th></tr></thead>
               <tbody>@for (row of tableRows()[window] ?? []; track row.date) {

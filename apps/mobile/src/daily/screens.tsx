@@ -102,14 +102,14 @@ export function HomeScreen({ navigation }: NativeBottomTabScreenProps<MainTabs, 
         <Text style={{color:palette.accentText,fontSize:12}}>{shiftCalendarDate(today,-29)} — {today}</Text>
         <Text style={{color:palette.accentText,fontSize:12}}>{averages.count} of 30 days recorded · averages use recorded days</Text>
       </View>
-      <Card title="Your daily rhythm · 30 days">
+      <Card title="Daily scores · 30 days">
         <View style={styles.metrics}>
           <Metric label="Steps / day" value={averages.steps === null ? '—' : Math.round(averages.steps).toLocaleString('en-US')} />
           <Metric label="Workout pt / day" value={averages.workout === null ? '—' : Math.round(averages.workout).toLocaleString('en-US')} />
           <Metric label="Bonus pt / day" value={averages.bonus === null ? '—' : Math.round(averages.bonus).toLocaleString('en-US')} />
         </View>
       </Card>
-      <Card title="Your week in motion">
+      <Card title="This week">
         <Body subdued>Last 7 days · {shiftCalendarDate(today,-6)} — {today}</Body>
         {(['run','bike','swim'] as const).map((sport, index) => {
           const data = view.data?.sports[sport];
@@ -121,7 +121,7 @@ export function HomeScreen({ navigation }: NativeBottomTabScreenProps<MainTabs, 
             </View><Text style={{color:palette.text,fontSize:22,fontWeight:'800'}}>{data ? formatDistance(data.distanceM) : '—'}</Text>
           </View>;
         })}
-        <Body subdued>Totals from canonical activities; daily averages from scored records.</Body>
+        <Body subdued>Averages use days with scores.</Body>
       </Card>
     </> : null}
     {view.data ? <Card title="Recent sessions">
@@ -136,7 +136,7 @@ export function HomeScreen({ navigation }: NativeBottomTabScreenProps<MainTabs, 
         </>}
       <Action title="Open Activities" secondary onPress={() => navigation.navigate('Activities')} />
     </Card> : null}
-    {view.data?.days.length ? <Card title="Your last three scored days">
+    {view.data?.days.length ? <Card title="Last three scored days">
       {view.data.days.slice(0,3).map(day => <CompactRow key={day.metric_date} title={displayDate(day.metric_date)}
         detail={formatPoints(day.total_points) + ' pt · ' + formatPoints(day.steps) + ' steps'}
         onPress={() => navigation.getParent<NativeStackNavigationProp<RootStack>>()?.navigate('DailyDetail', {date:day.metric_date})} />)}
@@ -268,7 +268,7 @@ function DailyDetail({date,navigation}:{date:string;navigation:NativeStackNaviga
     {detail.kind === 'loading' ? <StatusPanel kind="loading" message="Loading your day…" /> : null}
     {detail.kind === 'empty' ? <StatusPanel kind="empty" message="No score saved for this day." /> : null}
     {detail.kind === 'offline' || detail.kind === 'error' ? <StatusPanel kind={detail.kind}
-      message="Could not load this day's score breakdown. Previous data is not shown as live."
+      message="Could not load this day’s score."
       retry={() => setRevision(v => v + 1)} /> : null}
     {data ? <DayScoreCard data={data} sources={{...coverage,...(garminLoaded?{garmin:true}:{})}} today={date===localToday()}/> : null}
     {isCalendarDate(date) ? <DayActivities date={date} revision={revision}

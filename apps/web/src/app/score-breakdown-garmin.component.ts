@@ -36,7 +36,7 @@ const METRIC_LABELS: Record<string, string> = {
           <div>
             <span class="section-label">Dated Garmin evidence</span>
             <h4 id="garmin-observations-title">Garmin observations for this date</h4>
-            <p class="section-help">Every value retains its source row. Exact Daily summary steps can feed an explicit recalculation; weekly and body-composition reports remain context only.</p>
+            <p class="section-help">Daily summary steps can count when you recalculate. Weekly and body composition reports are for reference.</p>
           </div>
           <strong class="count-badge">{{ observations().length }}</strong>
         </div>

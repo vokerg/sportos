@@ -20,7 +20,7 @@ export function StravaConnectionCard({connection,compact=false}:{connection:Conn
    await pollDelay(controller.signal);
    const next=job(await read(jobPath(jobId),controller.signal),connection.id);
    if(!live)return;setJob(next);if(!activeJob(next))return;
-  }if(live)setPollMessage('Automatic checks paused after two minutes. The job continues on the server; refresh status to check again.')}
+  }if(live)setPollMessage('Sync continues. Refresh to check status.')}
   catch{if(live)setPollMessage('Automatic status checks stopped. Refresh status to reconnect.')}})();
   return()=>{live=false;controller.abort()};
  },[active,jobId,read,connection.id,revision]));
@@ -56,14 +56,14 @@ export function StravaQuickSyncCard(){
  if(status==='loading')return <Card title="Strava"><StatusPanel kind="loading" message="Checking Strava connection…"/></Card>;
  if(status==='error')return <Card title="Strava"><StatusPanel kind="error" message="Could not check Strava connection." retry={()=>setRevision(value=>value+1)}/></Card>;
  if(connection)return <StravaConnectionCard connection={connection} compact/>;
- return <Card title="Strava"><Body subdued>Connect Strava on the SportOS website before importing activities here.</Body></Card>;
+ return <Card title="Strava"><Body subdued>Connect Strava on the website first.</Body></Card>;
 }
 export function ProvidersScreen(){
  const {run,busy,error}=useOperation();const [data,setData]=useState<Connection[]|null>(null);
- const load=useCallback(()=>{void run(async api=>connections(await api.read('/providers/connections')),setData,'Could not read provider connections. Check your connection and retry.')},[run]);
+ const load=useCallback(()=>{void run(async api=>connections(await api.read('/providers/connections')),setData,'Could not load connections. Try again.')},[run]);
  useFocusEffect(useCallback(()=>{setData(null);load()},[load]));
  return <Screen nested eyebrow="CONNECTIONS" title="Providers">
-  <Body subdued>Import new or changed Strava activities. You can leave this screen while sync runs.</Body>
+  <Body subdued>Sync continues in the background.</Body>
   {busy&&data===null?<StatusPanel kind="loading" message="Reading provider connections…"/>:null}
   {error?<StatusPanel kind="error" message={error} retry={load}/>:null}
   {data?.length===0?<Card title="No Strava connection"><Body>Connect Strava through the SportOS website first, then refresh this screen.</Body></Card>:null}

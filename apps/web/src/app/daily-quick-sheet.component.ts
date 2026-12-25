@@ -51,7 +51,7 @@ import { formatSwimMeters } from './swim-distance';
             </section>
             <section class="provenance">
               <span>Raw source records</span><strong>{{ current.sourceRecords.length }}</strong>
-              <small>Workbook cells and provider JSON remain available on the full day page.</small>
+              <small>View source data on the day page.</small>
             </section>
             <div class="sheet-actions">
               <button type="button" (click)="requestManualEdit()">Edit complete facts</button>
@@ -60,7 +60,7 @@ import { formatSwimMeters } from './swim-distance';
             </div>
             @if (recalculationError()) { <p class="inline-error" role="alert">{{ recalculationError() }}</p> }
           } @else {
-            <p>No persisted score is available for this date.</p>
+            <p>No saved score for this day.</p>
             <button type="button" (click)="requestManualEdit()">Enter facts manually</button>
           }
 

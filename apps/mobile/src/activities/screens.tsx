@@ -128,7 +128,7 @@ export function ActivitiesScreen({navigation}: NativeBottomTabScreenProps<MainTa
         {moreLoading?<StatusPanel kind="loading" message="Loading older activities…" />:null}
         {hasMore?<Action title="Load older activities" secondary disabled={moreLoading} onPress={more}/>:null}
         {data.items.length>=MAX_FEED_ROWS && data.offset+data.items.length<data.count ?
-          <Body subdued>Showing the first 250 records to keep this screen responsive. Narrow the date or sport filter for older activities.</Body>:null}
+          <Body subdued>Showing 250 activities. Filter to see older ones.</Body>:null}
         {data.offset+data.items.length>100000 ? <Body subdued>API pagination limit reached; choose a narrower date range.</Body>:null}
       </Card>
       <Action title="Refresh activities" secondary onPress={retry} />
@@ -305,7 +305,7 @@ function ActivityDetail({route,navigation}:NativeStackScreenProps<RootStack,'Act
   return <Screen nested eyebrow="ACTIVITY" title={activity?title(activity.activity_type):'Activity detail'}>
     {detail.kind==='loading'?<StatusPanel kind="loading" message="Loading activity…" />:null}
     {detail.kind==='offline'||detail.kind==='error'?<StatusPanel kind={detail.kind}
-      message={detail.kind==='offline'?'Offline. No activity details are cached.':'Could not load this activity, or it is no longer available to this account.'}
+      message={detail.kind==='offline'?'Offline. No activity details are cached.':'Could not load this activity.'}
       retry={safeId?reload:undefined}/>:null}
     {activity?<>
       <Card title={activity.name??title(activity.activity_type)}>
@@ -337,7 +337,7 @@ function ActivityDetail({route,navigation}:NativeStackScreenProps<RootStack,'Act
         {effortRows(activity.bestEfforts).length?effortRows(activity.bestEfforts).map((e,i)=>
           <TextRow key={i+'-'+e.provider} label={(e.distanceM/1000).toLocaleString('en-US',{maximumFractionDigits:3})+' km · '+e.provider}
             value={formatDuration(e.durationS)+' · '+e.status+' · '+(e.method==='summary_estimate'?'Avg pace estimate':(e.method==='fit_calculated'||e.method==='json_calculated')?'Recorded timer':'Recorded GPS timing')}/>)
-          :<Body subdued>No current measured or explicitly estimated best-effort projections are available. No split time is inferred.</Body>}
+          :<Body subdued>No distance efforts available.</Body>}
         {activity.bestEfforts.some(p=>p.state!=='current')?<Body subdued>Some provider effort projections are missing, stale or not calculated.</Body>:null}
       </Card>:null}
       {activity.garminStrength?<Card title="Garmin strength summary">
@@ -371,7 +371,6 @@ function ActivityDetail({route,navigation}:NativeStackScreenProps<RootStack,'Act
       </Card>:null}
       {sets.kind==='loaded'&&sets.data?<StrengthSets rows={sets.data}/>:null}
       <Card title="Sync activity">
-        <Body subdued>Download the latest activity details.</Body>
         {enrichment && activity.linkedStrava && enrichment.strava!=='unavailable'?<>
           <Action title="Download Strava details" disabled={providerOp!==null} onPress={()=>fetchDetail('strava',false)}/>
           {enrichment.strava==='cached'||enrichment.strava==='stale'?

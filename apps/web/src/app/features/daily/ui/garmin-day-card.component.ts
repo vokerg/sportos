@@ -24,7 +24,7 @@ import { GARMIN_CATEGORY_LABELS, type GarminDayCategoryState, type GarminDayEvid
           @else if (day.result === 'fetched') { · Some data is still missing. }
 </p>
         @if (day.completeness === 'in_progress') {
-          <p role="status">For final totals, sync your watch after the day ends, then refresh here and recalculate.</p>
+          <p role="status">After the day ends, sync your watch, refresh and recalculate.</p>
         } @else if (day.completeness === 'refresh_required') {
           <p role="status">Sync your watch, then refresh here and recalculate.</p>
         }
@@ -64,7 +64,7 @@ import { GARMIN_CATEGORY_LABELS, type GarminDayCategoryState, type GarminDayEvid
                     }
                   } @else if (item.category === 'activities') {
                     @if (evidence.uncoveredStravaActivities) {
-                      <p role="status">Some Strava activities don’t have a Garmin match.</p>
+                      <p role="status">Some Strava activities have no Garmin match.</p>
                     }
                     <p>{{ evidence.count ?? 0 }} Garmin activities @if (!evidence.complete) { · Incomplete } </p>
                     @if (inspection()) {

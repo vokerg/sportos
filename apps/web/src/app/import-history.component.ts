@@ -1,7 +1,7 @@
 import { Component, input, output } from '@angular/core';
 import type { ImportBatchHistoryItem } from './features/imports/model/imports.models';
 import { formatDateTime } from './date-time';
-import type { ImportRequestState } from './import-workflow.view-model';
+import { importSourceLabel, type ImportRequestState } from './import-workflow.view-model';
 
 @Component({
   selector: 'sportos-import-history',
@@ -9,7 +9,7 @@ import type { ImportRequestState } from './import-workflow.view-model';
   template: `
     <div class="history-heading">
       <div>
-        <h3>Recent batches</h3>
+        <h3>Recent imports</h3>
         @if (state() === 'loaded') {
           <span>{{ items().length }} of {{ total() }}</span>
         }
@@ -27,7 +27,7 @@ import type { ImportRequestState } from './import-workflow.view-model';
         <button type="button" (click)="refreshRequested.emit()">Retry</button>
       </div>
     } @else if (items().length === 0) {
-      <p class="state-message">No import batches have been recorded yet.</p>
+      <p class="state-message">No imports yet.</p>
     } @else {
       <ul class="batch-list" aria-label="Recent import batches">
         @for (batch of items(); track batch.id) {
@@ -38,13 +38,18 @@ import type { ImportRequestState } from './import-workflow.view-model';
               [class.selected]="selectedBatchId() === batch.id"
               (click)="batchSelected.emit(batch)">
               <span class="batch-primary">
-                <strong>{{ batch.filename || batch.source }}</strong>
+                <strong>{{ batch.filename || importSourceLabel(batch.sourceKind) }}</strong>
                 <span [class]="'status status-' + batch.status">{{ batch.status }}</span>
               </span>
               <span class="batch-secondary">{{ formatTimestamp(batch.startedAt) }}</span>
               <span class="batch-counts">
-                {{ batch.rowCount }} rows · {{ batch.normalizedCount }} normalized ·
-                {{ batch.warningCount }} warnings · {{ batch.errorCount }} errors
+                @if (batch.normalizedCount === batch.rowCount) {
+                  {{ batch.rowCount }} {{ batch.rowCount === 1 ? 'row' : 'rows' }} processed
+                } @else {
+                  {{ batch.normalizedCount }} of {{ batch.rowCount }} rows processed
+                }
+                @if (batch.warningCount) { · {{ batch.warningCount }} warnings }
+                @if (batch.errorCount) { · {{ batch.errorCount }} errors }
               </span>
             </button>
           </li>
@@ -73,6 +78,7 @@ import type { ImportRequestState } from './import-workflow.view-model';
   `],
 })
 export class ImportHistoryComponent {
+  readonly importSourceLabel = importSourceLabel;
   readonly state = input<ImportRequestState>('idle');
   readonly items = input<ImportBatchHistoryItem[]>([]);
   readonly total = input(0);

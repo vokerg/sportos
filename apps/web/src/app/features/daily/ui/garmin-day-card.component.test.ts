@@ -96,8 +96,8 @@ it('shows full current-day evidence as provisional and keeps refresh available a
   store.data.update(day => ({ ...day!, completeness: 'in_progress' }));
   fixture.detectChanges();
   expect(fixture.nativeElement.textContent).toContain('Today’s data is still updating');
-  expect(fixture.nativeElement.textContent).toContain('For final totals');
-  expect(fixture.nativeElement.textContent).toContain('then refresh here and recalculate');
+  expect(fixture.nativeElement.textContent).toContain('After the day ends');
+  expect(fixture.nativeElement.textContent).toContain('refresh and recalculate');
   expect(fixture.nativeElement.textContent).not.toContain('Use Recalculate to update your score');
   store.data.update(day => ({ ...day!, completeness: 'refresh_required', result: null }));
   fixture.detectChanges();

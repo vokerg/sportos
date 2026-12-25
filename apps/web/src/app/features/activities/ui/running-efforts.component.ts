@@ -24,7 +24,7 @@ import { availableEffort, effortDistance, effortMethod, effortProviderState, eff
         </tbody></table></div>
         } @else { <p>No effort times yet.</p> }
         <details><summary>How times are calculated</summary>
-          <p>Times exclude pauses. Estimates use the run’s average pace. Calculate efforts uses saved activity data.</p>
+          <p>Times exclude pauses. Estimates use average pace.</p>
           @for (provider of data.providers; track provider.provider) {
             <h3>{{ provider.provider === 'strava' ? 'Strava' : 'Garmin' }} @if (providerState(provider)) { · {{ providerState(provider) }} }</h3>
             @if (provider.state === 'current' && provider.projectedAt) { <p>Calculated {{ formatDateTime(provider.projectedAt) }} · algorithm v{{ provider.algorithmVersion }}</p> }

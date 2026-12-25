@@ -22,7 +22,7 @@ import { formatScoreDate } from './score-breakdown.view-model';
             <div>
               <span class="section-label">Manual canonical entry</span>
               <h4 id="manual-facts-title">{{ breakdown() ? 'Replace the current daily facts' : 'Create daily facts for ' + formatScoreDate(date()) }}</h4>
-              <p class="section-help">Enter the daily facts. Distances are retained as manual activities.</p>
+              <p class="section-help">Distances create manual activities.</p>
             </div>
             <button type="button" class="dialog-close" aria-label="Close manual facts editor" [disabled]="saving()" (click)="cancelManualEdit()">×</button>
           </div>

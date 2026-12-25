@@ -33,11 +33,7 @@ export function MoreScreen({ navigation }: NativeBottomTabScreenProps<MainTabs, 
 export function AboutScreen(_: NativeStackScreenProps<RootStack, 'About'>) {
   return <Screen nested title="About SportOS">
     <Card title="Data ownership">
-      <Body>All canonical activity, daily scoring and running calculations are served by the SportOS API. The phone stores only a revocable session in Keychain.</Body>
-      <SourceBadge label="No direct provider access" />
-    </Card>
-    <Card title="Scope">
-      <Body>Browse canonical scores, activities, routes, running achievements and training trends. Source coverage and recorded timing remain visible throughout.</Body>
+      <Body>Your activity and scores stay on SportOS. Sign-in is stored securely on this phone.</Body>
     </Card>
   </Screen>;
 }

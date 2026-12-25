@@ -28,7 +28,7 @@ export function SyncEverythingCard({ onUpdated }: { onUpdated(): void }) {
     <Action large title={syncButtonLabel(view)} disabled={operation.busy} onPress={start}/>
     <Body>{view.message}</Body>
     {operation.error ? <Body subdued>{operation.error}</Body> : null}
-    <Body subdued>Import Strava, sync Garmin, then recalculate scores. Repeat any time.</Body>
-    <Body subdued>Keep Home open for the next step. If you leave, return and continue; queued work is saved.</Body>
+    <Body subdued>Sync Strava and Garmin, then recalculate scores.</Body>
+    <Body subdued>Keep Home open to finish all steps. You can resume later.</Body>
   </Card>;
 }

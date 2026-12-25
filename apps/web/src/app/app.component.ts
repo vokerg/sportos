@@ -22,7 +22,7 @@ import { WebAuthService } from './web-auth.service';
       <main class="shell" id="main-content" tabindex="-1">
         <section class="card auth-card">
           <h1>SportOS</h1>
-          <p>Sign in to access your private training data, provenance, rules, jobs, exports, and read-only analysis.</p>
+          <p>Sign in to view your training data.</p>
           @if (auth.loginMode() === 'single-user') {
             <form class="sign-in-form" (submit)="$event.preventDefault(); auth.signInWithPassword(username.value, password.value); password.value = ''">
               <label for="username">Username</label>

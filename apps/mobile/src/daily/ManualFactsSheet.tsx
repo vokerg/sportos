@@ -44,7 +44,7 @@ export function ManualFactsSheet({actions:a,date}:{actions:ReturnType<typeof use
        <Text style={[styles.fieldLabel,{color:palette.text}]}>Steps include running</Text>
        <Switch accessibilityLabel="Steps include running" value={a.editor?.totalSteps??false} disabled={a.busy} onValueChange={value=>a.setEditor(current=>current?{...current,totalSteps:value}:null)}/>
       </View>
-      <Text style={[styles.help,{color:palette.muted}]}>Subtract estimated run steps when enabled. Zero steps or workout points let retained provider evidence supply the value.</Text>
+      <Text style={[styles.help,{color:palette.muted}]}>Enable to subtract estimated run steps. Zero uses available provider steps or workout points.</Text>
      </>:null}
     </View>)}
     <View style={styles.group}>

@@ -26,7 +26,6 @@ const DEFAULT_RANGE = '6m' as const;
     <section class="report-page" aria-labelledby="report-title">
       <a class="back-link" routerLink="/stats">← Stats</a>
       <header>
-        <span class="page-kicker">Training reports</span>
         <h1 id="report-title">{{ sport() === 'bike' ? 'Average Speed' : 'Average Pace' }}</h1>
         <p>Weighted {{ sport() === 'bike' ? 'cycling speed' : sport() === 'swim' ? 'swimming pace' : 'running pace' }} alongside training volume.</p>
       </header>
@@ -81,14 +80,14 @@ const DEFAULT_RANGE = '6m' as const;
       } @else {
         <section class="card chart-card" aria-labelledby="pace-trend-title">
           <div class="section-title">
-            <div><span class="page-kicker">Trend</span><h2 id="pace-trend-title">{{ reportSport() === 'bike' ? 'Speed and volume' : 'Pace and volume' }}</h2></div>
+            <div><h2 id="pace-trend-title">{{ reportSport() === 'bike' ? 'Speed and volume' : 'Pace and volume' }}</h2></div>
             <span>{{ formatDate(data()?.range?.from) }} → {{ formatDate(data()?.range?.to) }}</span>
           </div>
           <div echarts class="pace-chart" [theme]="colorScheme.chartTheme()" [options]="chartOptions()" role="img" [attr.aria-label]="reportSport() + ' weighted trend and volume'"></div>
           <p class="chart-note">Blue = included distance; gray = excluded by pace/speed. {{ data()?.threshold === null ? 'Pace/speed filter is off.' : 'Pace/speed filter is on.' }} Source: Strava. Blank pace points mean no usable activities.</p>
         </section>
         <section class="card table-card" aria-labelledby="pace-table-title">
-          <div class="section-title"><div><span class="page-kicker">Breakdown</span><h2 id="pace-table-title">{{ reportGranularity() === 'weekly' ? 'Weekly' : reportGranularity() === 'monthly' ? 'Monthly' : 'Daily' }} activity ledger</h2></div></div>
+          <div class="section-title"><div><h2 id="pace-table-title">{{ reportGranularity() === 'weekly' ? 'Weekly' : reportGranularity() === 'monthly' ? 'Monthly' : 'Daily' }} activity ledger</h2></div></div>
           <div class="table-scroll">
             <table>
               <thead><tr><th>Period</th><th>{{ reportSport() === 'bike' ? 'Speed' : 'Pace' }}</th><th>Total km</th><th>Included km</th><th>Filtered km</th><th>Activities used</th><th></th></tr></thead>

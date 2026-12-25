@@ -20,7 +20,7 @@ export function CalculateAllCard({onCalculated}:{onCalculated?:()=>void}){
   let state=calculationState(await api.read(path));let job=state.activeJob??state.latestJob;
   if(state.activeJob){job=await track(api,state.activeJob,setJob);state=calculationState(await api.read(path));}
   return {state,job};
- },accept,'Could not check calculation status. Check status before starting another run.')},[operation.run]);
+ },accept,'Could not check calculation. Refresh status before retrying.')},[operation.run]);
  useFocusEffect(useCallback(()=>{load()},[load]));
  const action=(kind:'start'|'retry'|'check')=>{
   if(operation.busy||operation.error||!state)return;const saved=current;
@@ -28,7 +28,7 @@ export function CalculateAllCard({onCalculated}:{onCalculated?:()=>void}){
   void operation.run(async api=>{
    const first=calculationJob(kind==='check'?await api.read(path+'/jobs/'+saved!.id):await api.mutate(kind==='start'?path:path+'/jobs/'+saved!.id+'/retry'));
    const job=await track(api,first,setJob);return {job,state:calculationState(await api.read(path))};
-  },accept,'Could not confirm the calculation request. Check status before trying again.');
+  },accept,'Calculation status unknown. Check status before retrying.');
  };
  const cancel=()=>{if(!current)return;const id=current.id;void cancellation.run(async api=>calculationJob(await api.mutate(path+'/jobs/'+id+'/cancel')),setJob,'Could not confirm cancellation. Check calculation status.')};
  return <Card title="Daily calculation">
@@ -41,6 +41,6 @@ export function CalculateAllCard({onCalculated}:{onCalculated?:()=>void}){
   </>:null}
   {operation.error?<Body subdued>{operation.error}</Body>:null}{cancellation.error?<Body subdued>{cancellation.error}</Body>:null}
   <Action title="Check calculation status" secondary disabled={operation.busy} onPress={load}/>
-  <Body subdued>Calculate retained data through today. Today stays provisional and is recalculated on every run.</Body>
+  <Body subdued>Calculate scores through today. Today remains provisional.</Body>
  </Card>;
 }

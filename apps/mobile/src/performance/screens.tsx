@@ -17,13 +17,12 @@ export function RunLabScreen({navigation}:NativeBottomTabScreenProps<MainTabs,'R
  const [query,setQuery]=useState({distanceM:5000,from:'',to:'',offset:0});
  const [result,setResult]=useState<Leaderboard|null>(null);const [busy,setBusy]=useState(false);const [error,setError]=useState<string|null>(null);const [revision,setRevision]=useState(0);
  useFocusEffect(useCallback(()=>{let active=true;setResult(null);setBusy(true);setError(null);
-  void read<unknown>(leaderboardPath(query)).then(projectLeaderboard).then(data=>{if(active)setResult(data);}).catch(()=>{if(active)setError('Could not load qualified records. Check your connection and retry.');}).finally(()=>{if(active)setBusy(false);});
+  void read<unknown>(leaderboardPath(query)).then(projectLeaderboard).then(data=>{if(active)setResult(data);}).catch(()=>{if(active)setError('Could not load records. Try again.');}).finally(()=>{if(active)setBusy(false);});
   return()=>{active=false;};
  },[read,query,revision]));
  const apply=()=>{try{const range={from:from ? parseDisplayDate(from) : '',to:to ? parseDisplayDate(to) : ''};leaderboardPath({distanceM,...range});setQuery({distanceM,...range,offset:0});}catch{setError('Enter valid DD-MM-YYYY dates with From before To.');}};
  const stack=navigation.getParent<NativeStackNavigationProp<RootStack>>();
  return <Screen eyebrow="RUNNING" title="Run Lab">
-  <Body subdued>Your best times. Recorded and imported results stay labelled.</Body>
   <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8}}>{TARGETS.map(m=><Action key={m} title={m===21097.5?'Half marathon':m===42195?'Marathon':m/1000+' km'} secondary={distanceM!==m} onPress={()=>{setDistance(m);setQuery(q=>({...q,distanceM:m,offset:0}));}}/>)}</ScrollView>
   <Card>
    <NavigationRow title={query.from||'All history'} detail={query.to?'Through '+query.to:'Change date range'} icon="chart" onPress={()=>setShowRange(v=>!v)}/>
@@ -57,7 +56,7 @@ export function RunLabScreen({navigation}:NativeBottomTabScreenProps<MainTabs,'R
     {showCoverage?<>
     <Body subdued>Excel: {result.coverage.legacyLinked} linked · {result.coverage.legacyUnmatched} unlinked · {result.coverage.legacyAmbiguous} ambiguous</Body>
     <Body subdued>{result.coverage.estimatedOnly} estimated only · {result.coverage.unprocessed} unprocessed · {result.coverage.staleOrFailed} stale/failed · {result.coverage.missingRichDetail} missing rich detail · {result.coverage.unavailable} unavailable</Body>
-    <Body subdued>Coverage categories can overlap. Missing processing may hide faster runs. Estimates and stale efforts never rank.</Body>
+    <Body subdued>Missing data may hide faster runs. Estimates and outdated efforts are excluded.</Body>
     </>:null}
    </Card>
    <Body subdued>{result.rows.length?result.offset+1:0}–{result.offset+result.rows.length} of {result.total}</Body>

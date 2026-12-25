@@ -11,7 +11,7 @@ import { ProviderStore } from './features/providers/state/provider.store';
   template: `
     <section class="card" aria-labelledby="providers-title">
       <h2 id="providers-title">Connected providers</h2>
-      <p class="help">Connect Strava to retain raw provider provenance, run restart-safe backfills or incremental syncs, and review warnings without exposing provider credentials.</p>
+      <p class="help">Connect Strava to import activities.</p>
 
       @if (store.state() === 'loading') {
         <p role="status">Loading provider connections…</p>
@@ -26,14 +26,14 @@ import { ProviderStore } from './features/providers/state/provider.store';
           <div><strong>Strava</strong><span>{{ store.connection()!.displayName || 'Connected athlete' }}</span></div>
           <span class="status" [attr.data-status]="store.connection()!.status">{{ store.connection()!.status }}</span>
         </div>
-        <p class="meta">Scopes: {{ store.connection()!.scopes.join(', ') || 'none' }}</p>
-        <p class="meta">Last successful sync: {{ formatTimestamp(store.connection()!.lastSyncAt) }}</p>
+        <p class="meta">Last synced: {{ formatTimestamp(store.connection()!.lastSyncAt) }}</p>
+        <details class="meta"><summary>Permissions</summary>{{ store.connection()!.scopes.join(', ') || 'none' }}</details>
         @if (store.connection()!.error) { <p class="state-message error" role="alert">{{ store.connection()!.error!.message }}</p> }
 
         <div class="actions">
           @if (store.connection()!.status === 'connected') {
             <button type="button" (click)="store.sync('incremental')" [disabled]="store.busy()">Sync changes</button>
-            <button type="button" class="secondary" (click)="store.sync('initial_backfill')" [disabled]="store.busy()">Backfill history</button>
+            <button type="button" class="secondary" (click)="store.sync('initial_backfill')" [disabled]="store.busy()">Import history</button>
           } @else {
             <button type="button" (click)="connect()" [disabled]="store.busy()">Reconnect Strava</button>
           }
@@ -42,12 +42,16 @@ import { ProviderStore } from './features/providers/state/provider.store';
 
         @if (store.job()) {
           <div class="job" aria-live="polite">
-            <div class="job-heading"><strong>{{ store.job()!.mode === 'initial_backfill' ? 'Backfill' : 'Sync' }}</strong><span>{{ store.job()!.status }} · {{ store.job()!.phase }}</span></div>
-            <progress max="100" [value]="store.job()!.progressPercent">{{ store.job()!.progressPercent }}%</progress>
-            <p class="meta">Attempt {{ store.job()!.attemptCount }} of {{ store.job()!.maxAttempts }}</p>
-            @if (store.job()!.batchId) { <p class="meta">Provenance batch: <code>{{ store.job()!.batchId }}</code></p> }
+            <div class="job-heading"><strong>{{ store.job()!.mode === 'initial_backfill' ? 'Import history' : 'Sync' }}</strong><span>{{ store.job()!.status === 'succeeded' ? 'complete' : store.job()!.status }}</span></div>
+            @if (store.job()!.status === 'running' || store.job()!.status === 'queued') {
+              <progress aria-label="Sync progress" max="100" [value]="store.job()!.progressPercent">{{ store.job()!.progressPercent }}%</progress>
+            }
+            <details class="meta"><summary>Sync details</summary>
+              <p>Attempt {{ store.job()!.attemptCount }} of {{ store.job()!.maxAttempts }} · {{ store.job()!.phase }}</p>
+              @if (store.job()!.batchId) { <p>Import ID: <code>{{ store.job()!.batchId }}</code></p> }
+            </details>
             @if (store.job()!.error) { <p class="state-message error" role="alert">{{ store.job()!.error!.message }}</p> }
-            @if (store.pollingPaused()) { <p class="state-message" role="status">Automatic status refresh paused after ten minutes. Refresh this panel to continue checking.</p> }
+            @if (store.pollingPaused()) { <p class="state-message" role="status">Status checks paused. Refresh to check again.</p> }
             <div class="actions">
               @if (store.job()!.status === 'queued' || store.job()!.status === 'running') { <button type="button" class="secondary" (click)="store.cancel()">Cancel</button> }
               @else if (store.job()!.status === 'failed' && store.job()!.attemptCount < store.job()!.maxAttempts) { <button type="button" (click)="store.retry()">Retry</button> }

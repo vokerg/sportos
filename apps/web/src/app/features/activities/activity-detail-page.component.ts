@@ -29,8 +29,8 @@ import { startTime, title, displayedSubtype } from './activity.view-model';
         @if (item.source === 'strava' && item.notes) { <p class="source-name">{{ item.notes }}</p> }
       </header>
       </sportos-activity-metric-comparison>
-      @if (item.historicalSummary) { <p class="card">Historical Excel reconstruction: a daily run summary. The number of sessions, device, start time and GPS route are unknown. A historical time is shown only when an exact full-distance record supports it; its pause basis is unspecified.</p> }
-      @if (item.activity_type === 'walk') { <p>Retained in activity history. This walk does not contribute activity points; walking steps remain in the all-day step total.</p> }
+      @if (item.historicalSummary) { <p class="card">Historical Excel daily summary. Session count, start time, device and GPS unknown. A historical time is shown only when an exact full-distance record supports it; its pause basis is unspecified.</p> }
+      @if (item.activity_type === 'walk') { <p>Walks earn no activity points. Steps count toward the daily total.</p> }
       @if (item.activity_type !== 'swim' || item.subtype !== 'indoor') {
       @if (store.mapState() === 'loading') { <section class="card map-status" role="status">Loading activity route…</section> }
       @else if (store.mapState() === 'available' && store.mapData()) {
@@ -64,7 +64,7 @@ import { startTime, title, displayedSubtype } from './activity.view-model';
           <p class="correction-summary"><strong>{{ formatDistance(item.distance_m) }}</strong> effective distance</p>
           @if (item.distanceCorrection; as correction) {
             <p class="muted">Recorded {{ correction.recordedSource.replaceAll('_', ' ') }} distance: {{ formatDistance(correction.recordedDistanceM) }} · {{ correction.reason }}</p>
-          } @else { <p class="muted">Recorded provider distance. Individual lengths and rest periods remain unchanged.</p> }
+          } @else { <p class="muted">Recorded distance. Lengths and rests are unchanged.</p> }
           @if (editingDistance() && store.distanceCorrectionState() !== 'saved') {
             <form class="correction-form" (submit)="saveDistanceEdit($event)">
               <label>Effective distance (m)<input inputmode="decimal" type="number" min="0.01" max="1000000" step="0.01" [value]="distanceDraft()" (input)="distanceDraft.set($any($event.target).value)" /></label>
@@ -90,7 +90,7 @@ import { startTime, title, displayedSubtype } from './activity.view-model';
             <div><dt>Rest markers</dt><dd>{{ strength.restMarkers }}</dd></div>
             <div><dt>Unknown sets</dt><dd>{{ strength.unknownSets }}</dd></div></dl>
           <p>Policy v{{ strength.policyVersion }} · source updated {{ formatDateTime(strength.sourceUpdatedAt) }}</p>
-          @if (!strength.complete) { <p>Incomplete set classification. Existing workout points are preserved during recalculation.</p> }
+          @if (!strength.complete) { <p>Some sets are unclassified. Recalculation preserves workout points.</p> }
           @for (exercise of strength.exercises; track exercise.name) { <p>{{ exercise.name }} · {{ exercise.workingSets }} working sets</p> }
         </section>
       }
@@ -111,7 +111,7 @@ import { startTime, title, displayedSubtype } from './activity.view-model';
             <button type="button" [disabled]="providerState() === 'loading' || store.coverage()?.strava?.state !== 'cached'" (click)="store.strava()">View Strava data</button>
             @if (store.coverage()?.strava?.state === 'cached' || store.coverage()?.strava?.state === 'stale') { <button type="button" [disabled]="providerState() === 'loading'" (click)="store.strava(true, true)">Refresh from Strava</button> }
           </div>
-          @if (providerState() === 'loading') { <p role="status">Loading detailed activity, streams, laps and zones…</p> }
+          @if (providerState() === 'loading') { <p role="status">Loading activity details…</p> }
           @if (providerState() === 'error' || providerState() === 'missing') { <p role="alert">{{ store.providerError() }}</p> }
           @if (providerState() === 'loaded') {
             <p>Retained Strava data · {{ providerCacheStatus() === 'hit' ? 'cache hit' : 'fetched from Strava' }} · {{ providerFetchedAt() }}</p>
@@ -126,7 +126,7 @@ import { startTime, title, displayedSubtype } from './activity.view-model';
           @if (store.coverage()?.garmin?.linked && store.coverage()?.garmin?.fetchEnabled) { <button type="button" [disabled]="store.garminState() === 'loading'" (click)="store.garminDetail(true, true)">Redownload full Garmin FIT</button> }
         </div>
         @if (store.coverage()?.garmin?.acquisition; as acquisition) {
-          <p>JSON feature coverage: @for (feature of coverageFeatures(acquisition.features); track feature.key) { <span>{{feature.key}}: {{feature.value}} · </span> }</p>
+          <p>Available Garmin data: @for (feature of coverageFeatures(acquisition.features); track feature.key) { <span>{{feature.key}}: {{feature.value}} · </span> }</p>
           @if (acquisition.optionalGaps?.length) { <p>Optional JSON gaps: {{acquisition.optionalGaps?.join(', ')?.replaceAll('_',' ')}}</p> }
           @if (acquisition.fallbackReasons.length) { <p>FIT fallback: {{acquisition.fallbackReasons.join(', ').replaceAll('_',' ')}}</p> }
         }
@@ -136,7 +136,7 @@ import { startTime, title, displayedSubtype } from './activity.view-model';
           @if (job.status === 'queued' || job.status === 'running') { <button type="button" (click)="store.checkGarminJob()" [disabled]="store.garminState() === 'loading'">Check Garmin status</button><button type="button" (click)="store.cancelGarminJob()">Cancel Garmin request</button> }
           @if (job.status === 'failed' || job.status === 'cancelled') { <button type="button" (click)="store.retryGarminJob()" [disabled]="store.garminState() === 'loading' || !store.coverage()?.garmin?.fetchEnabled">Retry Garmin request</button> }
         }
-        @if (store.garminState() === 'loading') { <p role="status">Checking retained data and fetching only if needed…</p> }
+        @if (store.garminState() === 'loading') { <p role="status">Loading Garmin details…</p> }
         @if (store.garminState() === 'error' || store.garminState() === 'missing') { <p role="alert">{{ store.garminError() }}</p> }
         @if (store.garminState() === 'loaded' && store.garminError()) { <p role="alert">{{ store.garminError() }}</p> }
         @if (store.garmin(); as garmin) {
@@ -152,7 +152,7 @@ import { startTime, title, displayedSubtype } from './activity.view-model';
             <details><summary>Exercise set JSON (advanced)</summary><pre>{{ setsJson() }}</pre></details>
           </details>
           <details class="provider-json"><summary>Garmin retained source records (advanced)</summary>
-            <p>Read one retained resource at a time. These may include GPS and other private telemetry.</p>
+            <p>Source files may include private GPS and sensor data.</p>
             <label>Resource <select [value]="resourceIndex()" (change)="resourceIndex.set(+$any($event.target).value)">@for (resource of garmin.resources; track $index) { <option [value]="$index">{{ resource.resourceType }} · part {{ resource.chunkIndex + 1 }}</option> }</select></label>
             <button type="button" [disabled]="store.resourceState() === 'loading'" (click)="viewResource()">View retained resource</button>
             @if (store.resourceState() === 'loading') { <p role="status">Loading retained resource…</p> }
@@ -171,7 +171,7 @@ import { startTime, title, displayedSubtype } from './activity.view-model';
       @if (item.provenance.sourceRecordId) {
         <details class="card source-json" (toggle)="onSourceToggle($event)">
           <summary>Raw source JSON (advanced)</summary>
-          <p>Retained source data for this activity. It may include location and other private details.</p>
+          <p>Source data may include private location details.</p>
           @if (sourceState() === 'loading') { <p role="status">Loading source JSON…</p> }
           @else if (sourceState() === 'error') { <p role="alert">Could not load source JSON. <button type="button" (click)="loadSourceJson()">Try again</button></p> }
           @else if (sourceState() === 'missing') { <p>Source JSON is unavailable.</p> }

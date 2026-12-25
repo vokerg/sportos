@@ -153,7 +153,7 @@ describe('ImportsStore', () => {
     expect(api.importJob).toHaveBeenCalledWith(queuedJob.id);
     expect(store.uploadProgress()).toBeNull();
     expect(store.activeJob()?.status).toBe('succeeded');
-    expect(store.importMessage()).toContain('2 daily rows');
+    expect(store.importMessage()).toContain('2 days');
     expect(store.selectedBatchId()).toBe(batch.id);
     store.ngOnDestroy();
   });
@@ -204,7 +204,7 @@ describe('ImportsStore', () => {
     cancellation.next(cancelling);
 
     expect(store.activeJob()?.status).toBe('succeeded');
-    expect(store.importMessage()).toContain('2 daily rows');
+    expect(store.importMessage()).toContain('2 days');
     store.ngOnDestroy();
   });
 

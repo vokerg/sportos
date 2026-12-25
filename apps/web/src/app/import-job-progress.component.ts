@@ -10,23 +10,25 @@ import type { ImportJob } from './features/imports/model/imports.models';
         <div class="job-heading">
           <div>
             <strong>{{ current.filename }}</strong>
-            <p>Attempt {{ current.attemptCount }} of {{ current.maxAttempts }} · {{ current.phase }}</p>
           </div>
-          <span [class]="'status status-' + current.status">{{ current.status }}</span>
+          <span [class]="'status status-' + current.status">{{ current.status === 'succeeded' ? 'Complete' : current.status }}</span>
         </div>
-        <div class="job-progress">
-          <progress [value]="current.progressPercent" max="100"></progress>
-          <span>{{ current.progressPercent }}%</span>
-        </div>
+        @if (current.status === 'queued' || current.status === 'running') {
+          <div class="job-progress">
+            <progress aria-label="Import progress" [value]="current.progressPercent" max="100"></progress>
+            <span>{{ current.progressPercent }}%</span>
+          </div>
+        }
+        <details class="privacy-note"><summary>Import details</summary>Attempt {{ current.attemptCount }} of {{ current.maxAttempts }} · {{ current.phase }}</details>
         @if (current.cancellationRequested && current.status === 'running') {
-          <p class="privacy-note">Cancellation requested. The worker will roll back at the next safe phase boundary.</p>
+          <p class="privacy-note">Cancelling when safe…</p>
         }
         <div class="job-actions">
           @if ((current.status === 'queued' || current.status === 'running') && !current.cancellationRequested) {
-            <button type="button" class="secondary" (click)="cancelRequested.emit()">Cancel job</button>
+            <button type="button" class="secondary" (click)="cancelRequested.emit()">Cancel import</button>
           }
           @if (current.status === 'failed' && current.attemptCount < current.maxAttempts) {
-            <button type="button" class="secondary" (click)="retryRequested.emit()">Retry job</button>
+            <button type="button" class="secondary" (click)="retryRequested.emit()">Retry import</button>
           }
         </div>
       </section>
@@ -34,13 +36,12 @@ import type { ImportJob } from './features/imports/model/imports.models';
     @if (message()) {
       <p class="request-message" [class.error-message]="error()" aria-live="polite">{{ message() }}</p>
     }
-    <p class="developer-note">Status polling stops on a terminal state or after 120 checks. The server-local CLI remains available for development.</p>
   `,
   styles: [`
     .job-card { display: grid; gap: 10px; padding: 12px; border-radius: 12px; background: var(--accent-surface); }
     .job-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-    .job-heading p, .privacy-note, .developer-note { color: var(--text-muted); font-size: 13px; }
-    .job-heading p, .privacy-note, .request-message, .developer-note { margin: 0; }
+    .job-heading p, .privacy-note { color: var(--text-muted); font-size: 13px; }
+    .job-heading p, .privacy-note, .request-message { margin: 0; }
     .job-progress { display: flex; align-items: center; gap: 10px; }
     .job-progress progress { width: min(360px, 100%); }
     .job-actions { display: flex; flex-wrap: wrap; gap: 8px; }

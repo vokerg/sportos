@@ -14,13 +14,13 @@ import type { SwimLengthResponse } from '../activities-api.service';
     <section class="card swim-stats" aria-labelledby="swim-stats-title">
       <div class="heading">
         <div><h2 id="swim-stats-title">Swim stats</h2>
-          <p>Recorded splits, strokes, SWOLF and retained telemetry from the linked Garmin FIT recording.</p></div>
+          <p>Garmin splits, strokes and SWOLF.</p></div>
         <button type="button" [disabled]="state() === 'loading'" (click)="load.emit()">
           {{ state() === 'idle' ? 'Load stats' : state() === 'loading' ? 'Loading…' : 'Reload stats' }}
         </button>
       </div>
       @let lengthsResult = data();
-      @if (state() === 'error') { <p role="alert">Could not read retained swim stats. Try again.</p> }
+      @if (state() === 'error') { <p role="alert">Could not load swim stats. Try again.</p> }
       @else if (state() === 'loading') { <p role="status">Reading retained Garmin lengths…</p> }
       @else if (state() === 'loaded') { @if (lengthsResult; as data) {
         @if (data.status === 'unavailable') {
@@ -34,24 +34,24 @@ import type { SwimLengthResponse } from '../activities-api.service';
             }
           </p>
           @if (data.complete === false || data.truncated) {
-            <p role="alert">The retained FIT length messages are incomplete or disagree with Garmin's count. Missing lengths are not estimated.</p>
+            <p role="alert">Length data may be incomplete. Missing lengths are not estimated.</p>
           }
           @if (data.complete === null) {
-            <p class="muted">Garmin did not report length counts, so completeness cannot be verified.</p>
+            <p class="muted">Garmin did not report a length count.</p>
           }
           @if (!hasRest()) {
-            <p class="muted">No rest length messages are present in this view. Pauses outside length messages are not reconstructed as rests.</p>
+            <p class="muted">No recorded rest lengths. Other pauses are excluded.</p>
           }
           @if (data.poolLengthM === null) {
-            <p class="muted">Pool length could not be verified. Split durations are shown, but per-100 m pace is unavailable.</p>
+            <p class="muted">Unknown pool length. Pace per 100 m is unavailable.</p>
           }
           @if (chart(); as options) {
             <div echarts [theme]="colorScheme.chartTheme()" class="chart" [style.height.px]="chartHeight()" [options]="options" [notMerge]="true"
               role="img" aria-label="Bar charts of pace per 100 metres, SWOLF and stroke count by active pool length"></div>
           }
         }
-      } } @else { <p class="muted">Load the length-by-length breakdown when Garmin rich data is retained.</p> }
-      <p class="muted note">If missing, use Fetch Garmin detail under Provider data below, then reload lengths.</p>
+      } } @else { <p class="muted">Load recorded pool lengths.</p> }
+      <p class="muted note">Fetch Garmin detail below, then reload lengths.</p>
       <sportos-activity-timeline
         [sport]="'swim'"
         [source]="timelineSource()"
@@ -64,7 +64,7 @@ import type { SwimLengthResponse } from '../activities-api.service';
         @let data = lengthsResult;
         <h3 id="pool-lengths-title">Pool lengths</h3>
         @if (heat().hasVariation) {
-          <p class="muted note" id="pool-lengths-heat">Warmer cells show faster splits and pace within this swim.</p>
+          <p class="muted note" id="pool-lengths-heat">Warmer cells show faster splits.</p>
         }
         <div class="table-scroll" role="region" aria-labelledby="pool-lengths-title"
           [attr.aria-describedby]="heat().hasVariation ? 'pool-lengths-heat' : null" tabindex="0">

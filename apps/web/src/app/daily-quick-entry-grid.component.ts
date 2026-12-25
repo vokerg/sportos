@@ -15,7 +15,7 @@ export type { DailyQuickEntryChange, DailyQuickEntryGridRow } from './features/d
   imports: [AgGridAngular],
   template: `
     <div class="quick-entry-help">
-      <div><strong>Quick entry</strong><span>Edit the same facts as the manual form. Enter or ↑/↓ saves and moves; Esc cancels.</span></div>
+      <div><strong>Quick entry</strong><span>Enter or ↑/↓ saves and moves. Esc cancels.</span></div>
       <span class="save-note">Each save recalculates the complete day.</span>
     </div>
     <ag-grid-angular

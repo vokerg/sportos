@@ -8,27 +8,24 @@ import { RouterLink } from '@angular/router';
   template: `
     <section class="stats-page" aria-labelledby="stats-title">
       <header>
-        <span class="page-kicker">Training reports</span>
         <h1 id="stats-title">Stats</h1>
         <p>Explore your training over time.</p>
       </header>
 
       <div class="report-grid">
         <a class="card report-card" routerLink="/monthly-stats">
-          <span class="page-kicker">Monthly overview</span>
           <h2>Monthly Stats</h2>
-          <p>Review monthly totals, recorded-day averages and training trends.</p>
+          <p>Monthly totals and averages.</p>
           <span class="report-link">Open monthly stats <span aria-hidden="true">→</span></span>
         </a>
         <a class="card report-card" routerLink="/stats/average-pace">
-          <span class="page-kicker">Training trends</span>
           <h2>Average Pace / Speed</h2>
-          <p>Distance-weighted running and swimming pace or cycling speed, alongside training volume.</p>
+          <p>Running and swimming pace, cycling speed and distance.</p>
           <span class="report-link">Open pace and speed <span aria-hidden="true">→</span></span>
         </a>
         <a class="card report-card" routerLink="/stats/personal-records">
           <h2>Personal Records</h2>
-          <p>Best running, cycling and swimming times, plus daily and rolling highs.</p>
+          <p>Best times, daily and rolling highs.</p>
           <span class="report-link">Open personal records <span aria-hidden="true">→</span></span>
         </a>
       </div>
